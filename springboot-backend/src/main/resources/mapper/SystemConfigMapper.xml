@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.indochina.platform.mapper.SystemConfigMapper">
+
+    <!-- 批量更新配置值 -->
+    <update id="batchUpdateConfigValue">
+        UPDATE sys_config
+        SET config_value = CASE id
+            <foreach collection="configs" item="item">
+                WHEN #{item.id} THEN #{item.configValue}
+            </foreach>
+        END,
+        update_by = CASE id
+            <foreach collection="configs" item="item">
+                WHEN #{item.id} THEN #{item.updateBy}
+            </foreach>
+        END,
+        update_time = CASE id
+            <foreach collection="configs" item="item">
+                WHEN #{item.id} THEN #{item.updateTime}
+            </foreach>
+        END
+        WHERE id IN
+        <foreach collection="configs" item="item" open="(" close=")" separator=",">
+            #{item.id}
+        </foreach>
+    </update>
+
+</mapper>

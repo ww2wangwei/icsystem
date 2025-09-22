@@ -1,0 +1,24 @@
+/* Element Plus 样式覆盖 - 仅针对管理后台布局 */
+
+/* 仅针对管理后台布局的容器间距调整 */
+.admin-layout > .el-aside {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+  border-right: none !important;
+}
+
+.admin-layout > .el-container.admin-main {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* 保留内容区域的内边距，但确保左右边距为0 */
+.admin-layout .el-main {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 确保内容区域正常显示 */
+.admin-layout .content-wrapper {
+  width: 100%;
+}

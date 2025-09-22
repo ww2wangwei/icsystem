@@ -1,0 +1,111 @@
+<!--首页页面-->
+<view class="page-container">
+  <!-- 系统标题区域 -->
+  <view class="system-header">
+    <view class="system-title">{{systemConfig.systemName}}</view>
+    <view class="system-description">{{systemConfig.siteDescription}}</view>
+  </view>
+  
+  <!-- 轮播新闻区域 -->
+  <view class="hero-section">
+    <swiper class="news-swiper" indicator-dots="{{true}}" autoplay="{{true}}" interval="5000" duration="500" circular="{{true}}">
+      <swiper-item wx:for="{{newsItems}}" wx:key="id" class="swiper-item">
+        <view class="news-slide" style="background: linear-gradient(135deg, {{item.bgColor}});">
+          <view class="news-content">
+            <view class="news-category">{{item.category}}</view>
+            <view class="news-title">{{item.title}}</view>
+            <view class="news-summary">{{item.summary}}</view>
+            <view class="news-meta">
+              <text class="news-date">{{item.publishTime}}</text>
+              <text class="news-source">联盟平台</text>
+            </view>
+          </view>
+          <view class="news-decoration"></view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <!-- 数据统计区域 -->
+  <view class="stats-section">
+    <view class="stats-grid">
+      <view class="stat-item" wx:for="{{statsData}}" wx:key="key">
+        <view class="stat-icon {{item.iconClass}}"></view>
+        <view class="stat-number">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+        <view class="stat-trend">
+          <text class="trend-icon">↗</text>
+          <text class="trend-text">{{item.trend}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 快速导航区域 -->
+  <view class="nav-section">
+    <view class="section-title">
+      <text class="title-text">平台核心功能</text>
+      <text class="title-desc">为中印尼职业教育合作提供全方位的信息服务与资源对接</text>
+    </view>
+    <view class="nav-grid">
+      <view class="nav-item" wx:for="{{navItems}}" wx:key="id" bindtap="navigateTo" data-url="{{item.url}}">
+        <view class="nav-icon {{item.iconClass}}"></view>
+        <view class="nav-content">
+          <view class="nav-title">{{item.title}}</view>
+          <view class="nav-desc">{{item.desc}}</view>
+          <view class="nav-count">{{item.count}}</view>
+        </view>
+        <view class="nav-arrow">→</view>
+      </view>
+    </view>
+  </view>
+
+
+
+  <!-- 最新资讯区域 -->
+  <view class="news-section">
+    <view class="section-header">
+      <view class="section-title">
+        <text class="title-text">最新资讯</text>
+        <text class="title-desc">了解最新动态</text>
+      </view>
+      <view class="section-more" bindtap="navigateTo" data-url="/pages/news/list/list">
+        <text>更多</text>
+        <text class="more-arrow">→</text>
+      </view>
+    </view>
+    <view class="news-list">
+      <view class="news-item" wx:for="{{latestNews}}" wx:key="id" bindtap="navigateTo" data-url="/pages/news/detail/detail?id={{item.id}}">
+        <view class="news-item-content">
+          <view class="news-item-title">{{item.title}}</view>
+          <view class="news-item-summary">{{item.summary}}</view>
+          <view class="news-item-meta">
+            <text class="news-item-category">{{item.category}}</text>
+            <text class="news-item-date">{{item.publishTime}}</text>
+          </view>
+        </view>
+        <image wx:if="{{item.coverImage}}" class="news-item-image" src="{{item.coverImage}}" mode="aspectFill"></image>
+      </view>
+    </view>
+  </view>
+
+  <!-- 在线咨询入口 -->
+  <view class="consultation-section">
+    <view class="consultation-card" bindtap="navigateTo" data-url="/pages/consultation/consultation">
+      <view class="consultation-icon">💬</view>
+      <view class="consultation-content">
+        <view class="consultation-title">在线咨询</view>
+        <view class="consultation-desc">专业客服为您答疑解惑</view>
+      </view>
+      <view class="consultation-status">
+        <text class="status-dot {{serviceStatus.isOnline ? 'online' : 'offline'}}"></text>
+        <text class="status-text">{{serviceStatus.isOnline ? '在线' : '离线'}}</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 加载状态 -->
+<view wx:if="{{loading}}" class="loading">
+  <view class="loading-text">加载中...</view>
+</view>

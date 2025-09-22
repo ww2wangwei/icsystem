@@ -1,0 +1,282 @@
+<view class="alliance-page" animation="{{pageAnimation}}">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">正在加载联盟信息...</text>
+    <view class="loading-progress">
+      <view class="progress-bar"></view>
+    </view>
+  </view>
+
+  <!-- 页面内容 -->
+  <view wx:else class="page-content">
+    <!-- 页面标题区域 -->
+    <view class="page-header">
+      <view class="header-bg"></view>
+      <view class="header-content">
+        <!-- 标题区域重新设计 -->
+        <view class="title-section">
+          <view class="logo-title-wrapper">
+            <view class="alliance-logo" wx:if="{{allianceInfo.logoUrl}}">
+              <image src="{{allianceInfo.logoUrl}}" mode="aspectFit"></image>
+            </view>
+            <view class="alliance-logo default-logo" wx:else>
+              <text class="logo-icon">🤝</text>
+            </view>
+            <view class="title-wrapper">
+              <view class="title-main">{{allianceInfo.name}}</view>
+              <view class="title-sub" wx:if="{{allianceInfo.englishName}}">{{allianceInfo.englishName}}</view>
+            </view>
+          </view>
+          <view class="alliance-desc" wx:if="{{allianceInfo.description}}">
+            <text>{{allianceInfo.description}}</text>
+          </view>
+        </view>
+      </view>
+      <!-- 滚动指示器 -->
+      <view class="scroll-indicator" wx:if="{{headerOpacity < 0.5}}">
+        <text class="indicator-text">向下滑动查看更多</text>
+        <view class="indicator-arrow">↓</view>
+      </view>
+    </view>
+
+    <!-- 联盟成员展示区域 -->
+    <view class="stats-section">
+      <view class="stats-container">
+        <view class="stats-grid">
+          <view class="stat-card">
+            <view class="stat-icon blue">
+              <text class="icon">🏫</text>
+            </view>
+            <view class="stat-content">
+              <text class="stat-number">{{memberCategories[0].members.length}}</text>
+              <text class="stat-label">中国高校</text>
+            </view>
+          </view>
+          <view class="stat-card">
+            <view class="stat-icon green">
+              <text class="icon">🎓</text>
+            </view>
+            <view class="stat-content">
+              <text class="stat-number">{{memberCategories[1].members.length}}</text>
+              <text class="stat-label">印尼高校</text>
+            </view>
+          </view>
+          <view class="stat-card">
+            <view class="stat-icon purple">
+              <text class="icon">🏢</text>
+            </view>
+            <view class="stat-content">
+              <text class="stat-number">{{memberCategories[2].members.length}}</text>
+              <text class="stat-label">中资企业</text>
+            </view>
+          </view>
+       
+        </view>
+      </view>
+      
+
+    </view>
+
+    <!-- 统一手风琴展示区域 -->
+    <view class="accordion-container">
+      <!-- 1. 联盟简介 -->
+      <view class="accordion-item">
+        <view class="accordion-header" bindtap="toggleAccordion" data-type="info">
+          <view class="header-content">
+            <view class="header-icon">📋</view>
+            <text class="header-title">联盟简介</text>
+          </view>
+          <view class="toggle-icon {{accordionStates.info ? 'expanded' : ''}}">▼</view>
+        </view>
+        <view class="accordion-content {{accordionStates.info ? 'show' : 'hide'}}">
+          <view class="content-body">
+            <text class="info-text">{{allianceInfo.description || '产教联盟致力于推动在教育和产业领域的深度合作与交流，通过搭建政府、企业、高校、科研院所等多方合作平台，促进人才培养、技术创新、产业发展的有机结合。'}}</text>
+            
+            <!-- 联盟基本信息 -->
+            <view class="alliance-info">
+              <view class="info-item">
+                <text class="info-label">英文名称</text>
+                <text class="info-value">{{allianceInfo.englishName}}</text>
+              </view>
+              <view class="info-item">
+                <text class="info-label">成立时间</text>
+                <text class="info-value">{{allianceInfo.establishDate}}</text>
+              </view>
+            </view>
+            
+            <!-- 使命与愿景 -->
+            <view class="mv-cards">
+              <view class="mv-card mission-card">
+                <view class="mv-header">
+                  <view class="mv-icon mission-icon">
+                    <text class="icon">🎯</text>
+                  </view>
+                  <text class="mv-title">联盟使命</text>
+                </view>
+                <view class="mv-content">
+                  <text>{{allianceInfo.mission || '搭建教育与产业合作桥梁，培养具有国际视野的高素质人才，推动经济社会发展。'}}</text>
+                </view>
+              </view>
+              
+              <view class="mv-card vision-card">
+                <view class="mv-header">
+                  <view class="mv-icon vision-icon">
+                    <text class="icon">🌟</text>
+                  </view>
+                  <text class="mv-title">联盟愿景</text>
+                </view>
+                <view class="mv-content">
+                  <text>{{allianceInfo.vision || '成为产教融合的重要纽带和平台，引领区域教育国际化和产业升级发展。'}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 2. 联系我们 -->
+      <view class="accordion-item">
+        <view class="accordion-header" bindtap="toggleAccordion" data-type="contact">
+          <view class="header-content">
+            <view class="header-icon">📞</view>
+            <text class="header-title">联系我们</text>
+          </view>
+          <view class="toggle-icon {{accordionStates.contact ? 'expanded' : ''}}">▼</view>
+        </view>
+        <view class="accordion-content {{accordionStates.contact ? 'show' : 'hide'}}">
+          <view class="content-body">
+            <view class="contact-list">
+              <view class="contact-item" wx:if="{{allianceInfo.contactInfo.address}}" bindtap="copyContact" data-text="{{allianceInfo.contactInfo.address}}">
+                <view class="contact-icon">📍</view>
+                <text class="contact-text">{{allianceInfo.contactInfo.address}}</text>
+              </view>
+              <view class="contact-item" wx:if="{{allianceInfo.contactInfo.phone}}" bindtap="callPhone" data-phone="{{allianceInfo.contactInfo.phone}}">
+                <view class="contact-icon">📞</view>
+                <text class="contact-text">{{allianceInfo.contactInfo.phone}}</text>
+              </view>
+              <view class="contact-item" wx:if="{{allianceInfo.contactInfo.email}}" bindtap="copyContact" data-text="{{allianceInfo.contactInfo.email}}">
+                <view class="contact-icon">✉️</view>
+                <text class="contact-text">{{allianceInfo.contactInfo.email}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 3. 联盟组织结构 -->
+      <view class="accordion-item">
+        <view class="accordion-header" bindtap="toggleAccordion" data-type="organization">
+          <view class="header-content">
+            <view class="header-icon">🏛️</view>
+            <text class="header-title">联盟组织结构</text>
+          </view>
+          <view class="toggle-icon {{accordionStates.organization ? 'expanded' : ''}}">▼</view>
+        </view>
+        <view class="accordion-content {{accordionStates.organization ? 'show' : 'hide'}}">
+          <view class="content-body">
+            <view class="org-structure-grid">
+              <view class="org-card" wx:for="{{organizationStructure}}" wx:key="name">
+                <view class="org-icon">{{item.icon}}</view>
+                <view class="org-info">
+                  <view class="org-name">{{item.name}}</view>
+                  <view class="org-role">{{item.role}}</view>
+                  <view class="org-desc">{{item.description}}</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 4. 合作项目 -->
+      <view class="accordion-item">
+        <view class="accordion-header" bindtap="toggleAccordion" data-type="projects">
+          <view class="header-content">
+            <view class="header-icon">🤝</view>
+            <text class="header-title">合作项目</text>
+          </view>
+          <view class="toggle-icon {{accordionStates.projects ? 'expanded' : ''}}">▼</view>
+        </view>
+        <view class="accordion-content {{accordionStates.projects ? 'show' : 'hide'}}">
+          <view class="content-body">
+            <!-- 项目统计信息 -->
+            <view class="projects-summary">
+              <text class="summary-text">共有 {{projects.length}} 个合作项目</text>
+            </view>
+            
+            <!-- 项目列表 -->
+            <view class="projects-container">
+              <!-- 无项目时的提示 -->
+              <view wx:if="{{projects.length === 0}}" class="no-projects-tip">
+                <view class="tip-icon">📋</view>
+                <text class="tip-text">暂无合作项目</text>
+                <text class="tip-desc">项目信息正在更新中...</text>
+              </view>
+              
+              <!-- 项目列表 -->
+              <view wx:else class="projects-list">
+                <view class="project-card" wx:for="{{projects}}" wx:key="id" bindtap="viewProjectDetail" data-project-id="{{item.id}}">
+                  <!-- 项目标题栏 -->
+                  <view class="project-title-bar">
+                    <text class="project-title">{{item.name || '未命名项目'}}</text>
+                    <view class="project-status-badge status-{{item.statusClass}}">
+                      <text class="status-text">{{item.status || '未知状态'}}</text>
+                    </view>
+                  </view>
+                  
+                  <!-- 项目基本信息 -->
+                  <view class="project-info-section">
+                    <view class="info-row">
+                      <view class="info-item">
+                        <text class="info-label">项目类型</text>
+                        <text class="info-value">{{item.type || '其他'}}</text>
+                      </view>
+                      <view class="info-item" wx:if="{{item.budget}}">
+                        <text class="info-label">项目预算</text>
+                        <text class="info-value budget-value">{{item.budget}}</text>
+                      </view>
+                    </view>
+                    
+                    <view class="info-row">
+                      <view class="info-item full-width">
+                        <text class="info-label">项目周期</text>
+                        <text class="info-value">{{item.duration || '时间待定'}}</text>
+                      </view>
+                    </view>
+                  </view>
+                  
+                  <!-- 项目描述 -->
+                  <view class="project-description-section" wx:if="{{item.description}}">
+                    <text class="description-text">{{item.description}}</text>
+                  </view>
+                  
+                  <!-- 参与方信息 -->
+                  <view class="project-participants-section" wx:if="{{item.participants && item.participants.length > 0}}">
+                    <text class="section-title">参与方</text>
+                    <text class="participants-text">{{item.participants.join('、')}}</text>
+                  </view>
+                  
+                  <!-- 主要成果 -->
+                  <view class="project-achievements-section" wx:if="{{item.achievements && item.achievements.length > 0}}">
+                    <text class="section-title">主要成果</text>
+                    <view class="achievements-list">
+                      <text class="achievement-item" wx:for="{{item.achievements}}" wx:key="*this">• {{item}}</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+
+  </view>
+
+  <!-- 回到顶部按钮 -->
+  <view class="scroll-to-top {{showScrollTop ? 'visible' : ''}}" bindtap="scrollToTop">
+    <text class="icon">↑</text>
+  </view>
+</view>

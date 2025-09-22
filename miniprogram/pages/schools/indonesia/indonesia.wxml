@@ -1,0 +1,161 @@
+<!--合作院校页面-->
+<view class="container">
+  <!-- 页面标题区域 -->
+  <view class="header-section">
+    <view class="header-content">
+      <view class="header-title">
+        <text class="icon">🏫</text>
+        <text class="title">合作院校</text>
+      </view>
+      <text class="subtitle">探索优质高等教育资源</text>
+    </view>
+  </view>
+
+  <!-- 搜索和筛选区域 -->
+  <view class="search-section">
+    <view class="search-box">
+      <input class="search-input" placeholder="搜索学校..." value="{{searchQuery}}" bindinput="onSearchInput" />
+      <text class="search-icon">🔍</text>
+    </view>
+    
+    <!-- 筛选器 -->
+    <view class="filter-section">
+      <picker class="filter-picker" bindchange="onTypeChange" value="{{typeIndex}}" range="{{typeOptions}}">
+        <view class="picker-content">
+          <text>{{typeOptions[typeIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+      
+      <picker class="filter-picker" bindchange="onLocationChange" value="{{locationIndex}}" range="{{locationOptions}}">
+        <view class="picker-content">
+          <text>{{locationOptions[locationIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- 产教联盟板块 -->
+  <view class="alliance-section">
+    <view class="section-header">
+      <text class="section-title">🤝 产教联盟</text>
+      <text class="section-subtitle">国际产教融合联盟</text>
+    </view>
+    
+    <view class="alliance-content">
+      <!-- 联盟简介 -->
+      <view class="alliance-intro">
+        <text class="intro-text">{{allianceInfo.description}}</text>
+      </view>
+      
+      <!-- 数据统计 -->
+      <view class="alliance-stats">
+        <view class="stat-item">
+          <view class="stat-icon blue">🏫</view>
+          <view class="stat-content">
+            <text class="stat-number">{{allianceStats.universities}}</text>
+            <text class="stat-label">所合作院校</text>
+          </view>
+        </view>
+        
+        <view class="stat-item">
+          <view class="stat-icon green">🏢</view>
+          <view class="stat-content">
+            <text class="stat-number">{{allianceStats.companies}}</text>
+            <text class="stat-label">家企业机构</text>
+          </view>
+        </view>
+        
+        <view class="stat-item">
+          <view class="stat-icon purple">🗺️</view>
+          <view class="stat-content">
+            <text class="stat-number">{{allianceStats.islands}}</text>
+            <text class="stat-label">个主要岛屿</text>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 使命与愿景 -->
+      <view class="mission-vision">
+        <view class="mission-item">
+          <view class="mission-header">
+            <text class="mission-icon">🎯</text>
+            <text class="mission-title">联盟使命</text>
+          </view>
+          <text class="mission-text">{{allianceInfo.mission}}</text>
+        </view>
+        
+        <view class="vision-item">
+          <view class="vision-header">
+            <text class="vision-icon">👁️</text>
+            <text class="vision-title">联盟愿景</text>
+          </view>
+          <text class="vision-text">{{allianceInfo.vision}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 院校列表 -->
+  <view class="schools-section">
+    <view class="section-header">
+      <text class="section-title">院校列表</text>
+      <text class="section-subtitle">共 {{filteredSchools.length}} 所院校</text>
+    </view>
+    
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading-container">
+      <text class="loading-text">正在加载...</text>
+    </view>
+    
+    <!-- 空状态 -->
+    <view wx:elif="{{filteredSchools.length === 0}}" class="empty-container">
+      <text class="empty-icon">🔍</text>
+      <text class="empty-text">未找到相关院校</text>
+      <text class="empty-subtitle">请尝试调整搜索条件</text>
+    </view>
+    
+    <!-- 院校卡片列表 -->
+    <view wx:else class="schools-list">
+      <view wx:for="{{filteredSchools}}" wx:key="id" class="school-card" bindtap="onSchoolTap" data-school="{{item}}">
+        <!-- 院校Logo -->
+        <view class="school-logo">
+          <image wx:if="{{item.logoUrl}}" src="{{item.logoUrl}}" class="logo-image" mode="aspectFit" />
+          <view wx:else class="logo-placeholder">
+            <text class="logo-text">🏫</text>
+          </view>
+        </view>
+        
+        <!-- 院校信息 -->
+        <view class="school-info">
+          <text class="school-name">{{item.name}}</text>
+          <text class="school-english-name">{{item.englishName}}</text>
+          <view class="school-details">
+            <view class="detail-item">
+              <text class="detail-icon">📍</text>
+              <text class="detail-text">{{item.location}}</text>
+            </view>
+            <view class="detail-item">
+              <text class="detail-icon">🏷️</text>
+              <text class="detail-text">{{item.schoolNature}}</text>
+            </view>
+          </view>
+          
+          <!-- 合作状态 -->
+          <view class="cooperation-status">
+            <text class="status-tag {{item.allianceStatus === 'joined' ? 'joined' : 'not-joined'}}">
+              {{item.allianceStatus === 'joined' ? '已入盟' : '未入盟'}}
+            </text>
+          </view>
+        </view>
+        
+        <!-- 查看详情按钮 -->
+        <view class="school-action">
+          <text class="action-text">查看详情</text>
+          <text class="action-arrow">→</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

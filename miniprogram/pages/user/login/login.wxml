@@ -1,0 +1,242 @@
+<!--用户登录/注册页面 - 参考Vue前台设计-->
+<view class="page-container">
+  <!-- 页面标题 -->
+  <view class="page-title">
+    <text>{{currentTab === 'login' ? '用户登录' : '用户注册'}}</text>
+  </view>
+
+  <!-- 标签页切换 -->
+  <view class="tab-container">
+    <view 
+      class="tab-item {{currentTab === 'login' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="login"
+    >
+      登录
+    </view>
+    <view 
+      class="tab-item {{currentTab === 'register' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="register"
+    >
+      注册
+    </view>
+  </view>
+
+  <!-- 登录表单 -->
+  <view class="form-container" wx:if="{{currentTab === 'login'}}">
+    <form bindsubmit="handleLogin">
+      <!-- 用户类型选择 -->
+      <view class="form-item">
+        <view class="form-label">用户类型</view>
+        <picker 
+          bindchange="onUserTypeChange"
+          value="{{loginForm.userTypeIndex}}"
+          range="{{userTypeOptions}}"
+          range-key="label"
+        >
+          <view class="picker-input">
+            <text class="{{loginForm.userType ? '' : 'placeholder'}}">
+              {{loginForm.userType ? userTypeOptions[loginForm.userTypeIndex].label : '请选择用户类型'}}
+            </text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <!-- 用户名输入 -->
+      <view class="form-item">
+        <view class="form-label">用户名</view>
+        <view class="input-wrapper">
+          <text class="input-icon">👤</text>
+          <input 
+            class="form-input"
+            type="text"
+            placeholder="请输入用户名、手机号或邮箱"
+            value="{{loginForm.username}}"
+            bindinput="onLoginInput"
+            data-field="username"
+          />
+        </view>
+      </view>
+
+      <!-- 密码输入 -->
+      <view class="form-item">
+        <view class="form-label">密码</view>
+        <view class="input-wrapper">
+          <text class="input-icon">🔒</text>
+          <input 
+            class="form-input"
+            type="password"
+            password="{{!showPassword}}"
+            placeholder="请输入密码"
+            value="{{loginForm.password}}"
+            bindinput="onLoginInput"
+            data-field="password"
+          />
+          <text 
+            class="password-toggle"
+            bindtap="togglePassword"
+          >
+            {{showPassword ? '🙈' : '👁️'}}
+          </text>
+        </view>
+      </view>
+
+      <!-- 记住我 -->
+      <view class="form-item checkbox-item">
+        <checkbox-group bindchange="onRememberMeChange">
+          <label class="checkbox-label">
+            <checkbox value="remember" checked="{{loginForm.rememberMe}}" />
+            <text>记住我</text>
+          </label>
+        </checkbox-group>
+      </view>
+
+      <!-- 登录按钮 -->
+      <view class="form-item">
+        <button 
+          class="submit-btn {{loading ? 'loading' : ''}}"
+          form-type="submit"
+          disabled="{{loading}}"
+        >
+          {{loading ? '登录中...' : '登录'}}
+        </button>
+      </view>
+    </form>
+  </view>
+
+  <!-- 注册表单 -->
+  <view class="form-container" wx:if="{{currentTab === 'register'}}">
+    <form bindsubmit="handleRegister">
+      <!-- 用户类型选择 -->
+      <view class="form-item">
+        <view class="form-label">用户类型</view>
+        <picker 
+          bindchange="onRegisterUserTypeChange"
+          value="{{registerForm.userTypeIndex}}"
+          range="{{userTypeOptions}}"
+          range-key="label"
+        >
+          <view class="picker-input">
+            <text class="{{registerForm.userType ? '' : 'placeholder'}}">
+              {{registerForm.userType ? userTypeOptions[registerForm.userTypeIndex].label : '请选择用户类型'}}
+            </text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <!-- 用户名输入 -->
+      <view class="form-item">
+        <view class="form-label">用户名</view>
+        <view class="input-wrapper">
+          <text class="input-icon">👤</text>
+          <input 
+            class="form-input"
+            type="text"
+            placeholder="请输入用户名"
+            value="{{registerForm.username}}"
+            bindinput="onRegisterInput"
+            data-field="username"
+          />
+        </view>
+      </view>
+
+      <!-- 手机号输入 -->
+      <view class="form-item">
+        <view class="form-label">手机号</view>
+        <view class="input-wrapper">
+          <text class="input-icon">📱</text>
+          <input 
+            class="form-input"
+            type="number"
+            placeholder="请输入手机号"
+            value="{{registerForm.phone}}"
+            bindinput="onRegisterInput"
+            data-field="phone"
+          />
+        </view>
+      </view>
+
+      <!-- 邮箱输入 -->
+      <view class="form-item">
+        <view class="form-label">邮箱</view>
+        <view class="input-wrapper">
+          <text class="input-icon">📧</text>
+          <input 
+            class="form-input"
+            type="text"
+            placeholder="请输入邮箱"
+            value="{{registerForm.email}}"
+            bindinput="onRegisterInput"
+            data-field="email"
+          />
+        </view>
+      </view>
+
+      <!-- 密码输入 -->
+      <view class="form-item">
+        <view class="form-label">密码</view>
+        <view class="input-wrapper">
+          <text class="input-icon">🔒</text>
+          <input 
+            class="form-input"
+            type="password"
+            password="{{!showRegisterPassword}}"
+            placeholder="请输入密码"
+            value="{{registerForm.password}}"
+            bindinput="onRegisterInput"
+            data-field="password"
+          />
+          <text 
+            class="password-toggle"
+            bindtap="toggleRegisterPassword"
+          >
+            {{showRegisterPassword ? '🙈' : '👁️'}}
+          </text>
+        </view>
+      </view>
+
+      <!-- 确认密码输入 -->
+      <view class="form-item">
+        <view class="form-label">确认密码</view>
+        <view class="input-wrapper">
+          <text class="input-icon">🔒</text>
+          <input 
+            class="form-input"
+            type="password"
+            password="{{!showConfirmPassword}}"
+            placeholder="请再次输入密码"
+            value="{{registerForm.confirmPassword}}"
+            bindinput="onRegisterInput"
+            data-field="confirmPassword"
+          />
+          <text 
+            class="password-toggle"
+            bindtap="toggleConfirmPassword"
+          >
+            {{showConfirmPassword ? '🙈' : '👁️'}}
+          </text>
+        </view>
+      </view>
+
+      <!-- 注册按钮 -->
+      <view class="form-item">
+        <button 
+          class="submit-btn {{loading ? 'loading' : ''}}"
+          form-type="submit"
+          disabled="{{loading}}"
+        >
+          {{loading ? '注册中...' : '注册'}}
+        </button>
+      </view>
+
+      <!-- 切换到登录 -->
+      <view class="form-item switch-link">
+        <text class="link-text">已有账号？</text>
+        <text class="link" bindtap="switchToLogin">去登录</text>
+      </view>
+    </form>
+  </view>
+</view>

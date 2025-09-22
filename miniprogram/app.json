@@ -1,0 +1,25 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/news/list/list",
+    "pages/user/login/login",
+    "pages/schools/indonesia/indonesia",
+    "pages/alliance/alliance"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#6366f1",
+    "navigationBarTitleText": "加载中...",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f8fafc",
+    "enablePullDownRefresh": true,
+    "onReachBottomDistance": 50
+  },
+
+  "networkTimeout": {
+    "request": 10000,
+    "downloadFile": 10000
+  },
+  "debug": false,
+  "sitemapLocation": "sitemap.json"
+}

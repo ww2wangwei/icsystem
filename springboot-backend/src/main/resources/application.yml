@@ -1,0 +1,98 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: industry_education
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/industry_education?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+  # Redis配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+mybatis-plus:
+  type-aliases-package: com.indochina.platform.entity
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: AUTO
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  check-config-location: false
+
+# JWT配置
+jwt:
+  secret: indochina-platform-jwt-secret-key-2025
+  expiration: 86400000  # 24小时
+  header: Authorization
+  token-prefix: Bearer 
+
+# SpringDoc配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+    doc-expansion: none
+    disable-swagger-default-url: true
+    display-request-duration: true
+    show-extensions: true
+    show-common-extensions: true
+  group-configs:
+    - group: 'default'
+      display-name: '中印尼国际产教融合信息平台API'
+      paths-to-match: '/**'
+      packages-to-scan: 'com.indochina.platform.controller'
+
+# 验证码配置
+captcha:
+  graphic:
+    width: 120  # 图片宽度
+    height: 40  # 图片高度
+    length: 4   # 验证码长度
+    expire-minutes: 5  # 过期时间（分钟）
+    max-retry: 3  # 最大重试次数
+
+# 日志配置
+logging:
+  level:
+    root: info
+    com.indochina.platform: debug
+    org.apache.ibatis: debug
+    org.mybatis: debug
+  file:
+    name: logs/indochina-platform.log

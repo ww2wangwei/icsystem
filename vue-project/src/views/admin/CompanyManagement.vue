@@ -99,14 +99,23 @@
     <!-- 查看企业详情对话框 -->
     <el-dialog v-model="showViewModal" title="企业详情" width="700px">
       <div v-if="selectedCompany" class="company-detail">
+        <!-- 企业Logo -->
+        <div v-if="selectedCompany.logoUrl" class="company-logo" style="text-align: center; margin-bottom: 20px;">
+          <img :src="selectedCompany.logoUrl" alt="企业Logo" style="max-width: 200px; max-height: 100px; object-fit: contain;" />
+        </div>
+
+        <!-- 基本信息 -->
         <el-descriptions :column="2" border>
           <el-descriptions-item label="企业名称">{{ selectedCompany.name }}</el-descriptions-item>
+          <el-descriptions-item label="英文名称">{{ selectedCompany.englishName || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="所在城市">{{ selectedCompany.city }}</el-descriptions-item>
+          <el-descriptions-item label="详细地址">{{ selectedCompany.address || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="行业类型">
             <el-tag :type="getIndustryTagType(selectedCompany.industryType)">
               {{ getIndustryText(selectedCompany.industryType) }}
             </el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="企业性质">{{ getCompanyNatureText(selectedCompany.companyNature) }}</el-descriptions-item>
           <el-descriptions-item label="官方网站">
             <el-link v-if="selectedCompany.website" :href="selectedCompany.website" target="_blank" type="primary">
               {{ selectedCompany.website }}
@@ -118,22 +127,35 @@
               {{ getAllianceStatusText(selectedCompany.allianceStatus) }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="企业性质">{{ getCompanyNatureText(selectedCompany.companyNature) }}</el-descriptions-item>
+        </el-descriptions>
+
+        <!-- 企业简介 -->
+        <el-divider content-position="left" v-if="selectedCompany.description">企业简介</el-divider>
+        <el-descriptions v-if="selectedCompany.description" :column="1" border>
+          <el-descriptions-item label="企业简介">{{ selectedCompany.description }}</el-descriptions-item>
+        </el-descriptions>
+
+        <!-- 经营范围 -->
+        <el-divider content-position="left" v-if="selectedCompany.businessScope">经营范围</el-divider>
+        <el-descriptions v-if="selectedCompany.businessScope" :column="1" border>
+          <el-descriptions-item label="经营范围">{{ selectedCompany.businessScope }}</el-descriptions-item>
         </el-descriptions>
 
         <el-divider content-position="left">联系方式</el-divider>
         <el-descriptions :column="2" border>
           <el-descriptions-item label="联系人">{{ selectedCompany.contactName || '未提供' }}</el-descriptions-item>
+          <el-descriptions-item label="联系人职位">{{ selectedCompany.contactPosition || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="联系电话">{{ selectedCompany.contactPhone || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="联系邮箱">{{ selectedCompany.contactEmail || '未提供' }}</el-descriptions-item>
+          <el-descriptions-item label="联系地址" v-if="selectedCompany.contactAddress">{{ selectedCompany.contactAddress }}</el-descriptions-item>
         </el-descriptions>
 
         <el-divider content-position="left" v-if="selectedCompany.jobTitles">招聘信息</el-divider>
         <el-descriptions v-if="selectedCompany.jobTitles" :column="1" border>
           <el-descriptions-item label="职位名称">{{ selectedCompany.jobTitles }}</el-descriptions-item>
           <el-descriptions-item label="薪资范围" v-if="selectedCompany.jobSalaries">{{ selectedCompany.jobSalaries }}</el-descriptions-item>
-          <el-descriptions-item label="职位描述" v-if="selectedCompany.jobDesc">{{ selectedCompany.jobDesc }}</el-descriptions-item>
-          <el-descriptions-item label="任职要求" v-if="selectedCompany.jobReq">{{ selectedCompany.jobReq }}</el-descriptions-item>
+          <el-descriptions-item label="职位描述" v-if="selectedCompany.jobDescriptions">{{ selectedCompany.jobDescriptions }}</el-descriptions-item>
+          <el-descriptions-item label="任职要求" v-if="selectedCompany.jobRequirements">{{ selectedCompany.jobRequirements }}</el-descriptions-item>
           <el-descriptions-item label="福利" v-if="selectedCompany.jobBenefits">{{ selectedCompany.jobBenefits }}</el-descriptions-item>
           <el-descriptions-item label="招聘人数" v-if="selectedCompany.hiringNum">{{ selectedCompany.hiringNum }}人</el-descriptions-item>
         </el-descriptions>
@@ -170,6 +192,14 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
+              <el-form-item label="英文名称" prop="englishName">
+                <el-input v-model="newCompany.englishName" placeholder="请输入英文名称" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :span="12">
               <el-form-item label="所在城市" prop="city">
                 <el-select v-model="newCompany.city" placeholder="请选择城市" style="width: 100%">
                   <el-option label="雅加达" value="雅加达" />
@@ -181,6 +211,11 @@
                   <el-option label="日惹" value="日惹" />
                   <el-option label="其他" value="其他" />
                 </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="详细地址" prop="address">
+                <el-input v-model="newCompany.address" placeholder="请输入详细地址" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -218,6 +253,26 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
+              <el-form-item label="企业Logo">
+                <el-upload
+                  class="logo-uploader"
+                  :show-file-list="false"
+                  :on-success="handleLogoSuccess"
+                  :before-upload="beforeLogoUpload"
+                  :on-change="handleLogoChange"
+                  action="#"
+                  :auto-upload="false"
+                >
+                  <img v-if="newCompany.logoUrl" :src="newCompany.logoUrl" class="logo" />
+                  <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
+                </el-upload>
+                <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :span="12">
               <el-form-item label="入盟状态" prop="allianceStatus">
                 <el-select v-model="newCompany.allianceStatus" style="width: 100%">
                   <el-option label="已入盟" value="joined" />
@@ -226,6 +281,24 @@
               </el-form-item>
             </el-col>
           </el-row>
+
+          <el-form-item label="企业简介" prop="description">
+            <el-input
+              v-model="newCompany.description"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入企业简介"
+            />
+          </el-form-item>
+
+          <el-form-item label="经营范围" prop="businessScope">
+            <el-input
+              v-model="newCompany.businessScope"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入经营范围"
+            />
+          </el-form-item>
         </div>
 
         <!-- 联系方式 -->
@@ -238,13 +311,25 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
+              <el-form-item label="联系人职位" prop="contactPosition">
+                <el-input v-model="newCompany.contactPosition" placeholder="请输入联系人职位" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
               <el-form-item label="联系电话" prop="contactPhone">
                 <el-input v-model="newCompany.contactPhone" placeholder="请输入联系电话" />
               </el-form-item>
             </el-col>
+            <el-col :span="12">
+              <el-form-item label="联系邮箱" prop="contactEmail">
+                <el-input v-model="newCompany.contactEmail" type="email" placeholder="请输入联系邮箱" />
+              </el-form-item>
+            </el-col>
           </el-row>
-          <el-form-item label="联系邮箱" prop="contactEmail">
-            <el-input v-model="newCompany.contactEmail" type="email" placeholder="请输入联系邮箱" />
+          <el-form-item label="联系地址" prop="contactAddress">
+            <el-input v-model="newCompany.contactAddress" placeholder="请输入联系地址" />
           </el-form-item>
         </div>
 
@@ -275,6 +360,39 @@
           </el-row>
 
           <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="职位描述">
+                <el-input
+                  v-model="newCompany.jobDescriptions"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请输入职位描述"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="任职要求">
+                <el-input
+                  v-model="newCompany.jobRequirements"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请输入任职要求"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="福利待遇">
+                <el-input
+                  v-model="newCompany.jobBenefits"
+                  type="textarea"
+                  :rows="2"
+                  placeholder="请输入福利待遇"
+                />
+              </el-form-item>
+            </el-col>
             <el-col :span="12">
               <el-form-item label="招聘人数">
                 <el-input-number v-model="newCompany.hiringNum" :min="0" style="width: 100%" />
@@ -329,6 +447,7 @@ import {
   getIndustryText, 
   getIndustryTagType, 
   getCompanyNatureText, 
+  getCompanyNatureTagType,
   getAllianceStatusText, 
   getAllianceStatusType 
 } from '@/utils/industryMapping'
@@ -351,6 +470,8 @@ interface Company {
   contactName?: string
   contactPhone?: string
   contactEmail?: string
+  contactPosition?: string
+  contactAddress?: string
   allianceStatus: 'PENDING' | 'APPROVED' | 'REJECTED'
   ownerUserId: number
   createdAt: string
@@ -359,8 +480,8 @@ interface Company {
   otherNeeds?: string
   jobTitles?: string
   jobSalaries?: string
-  jobDesc?: string
-  jobReq?: string
+  jobDescriptions?: string
+  jobRequirements?: string
   jobBenefits?: string
   hiringNum?: number
 }
@@ -382,13 +503,15 @@ interface NewCompany {
   contactName: string
   contactPhone: string
   contactEmail: string
+  contactPosition: string
+  contactAddress: string
   allianceStatus: 'joined' | 'not_joined'
   trainingNeeds: string
   otherNeeds: string
   jobTitles: string
   jobSalaries: string
-  jobDesc: string
-  jobReq: string
+  jobDescriptions: string
+  jobRequirements: string
   jobBenefits: string
   hiringNum: number
 }
@@ -427,13 +550,15 @@ const newCompany = ref<NewCompany>({
   contactName: '',
   contactPhone: '',
   contactEmail: '',
+  contactPosition: '',
+  contactAddress: '',
   allianceStatus: 'not_joined',
   trainingNeeds: '',
   otherNeeds: '',
   jobTitles: '',
   jobSalaries: '',
-  jobDesc: '',
-  jobReq: '',
+  jobDescriptions: '',
+  jobRequirements: '',
   jobBenefits: '',
   hiringNum: 0
 })
@@ -480,6 +605,42 @@ const uploadHeaders = computed(() => {
   const token = adminAuthStore.adminToken
   return token ? { Authorization: `Bearer ${token}` } : {}
 })
+
+/**
+ * 处理Logo上传成功
+ */
+const handleLogoSuccess = (response: any, uploadFile: any) => {
+  // 如果之前有blob URL，先清理
+  if (newCompany.value.logoUrl && newCompany.value.logoUrl.startsWith('blob:')) {
+    URL.revokeObjectURL(newCompany.value.logoUrl)
+  }
+  newCompany.value.logoUrl = URL.createObjectURL(uploadFile.raw!)
+}
+
+const handleLogoChange = (uploadFile: any) => {
+  if (uploadFile.raw) {
+    // 如果之前有blob URL，先清理
+    if (newCompany.value.logoUrl && newCompany.value.logoUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(newCompany.value.logoUrl)
+    }
+    // 创建预览URL
+    newCompany.value.logoUrl = URL.createObjectURL(uploadFile.raw)
+  }
+}
+
+/**
+ * 上传前的校验
+ */
+const beforeLogoUpload = (rawFile: File) => {
+  if (rawFile.type !== 'image/jpeg' && rawFile.type !== 'image/png') {
+    ElMessage.error('Logo必须是JPG或PNG格式!')
+    return false
+  } else if (rawFile.size / 1024 / 1024 > 2) {
+    ElMessage.error('Logo大小不能超过2MB!')
+    return false
+  }
+  return true
+}
 
 /**
  * 方法
@@ -539,13 +700,15 @@ const editCompany = (company: Company) => {
     contactName: company.contactName || '',
     contactPhone: company.contactPhone || '',
     contactEmail: company.contactEmail || '',
+    contactPosition: company.contactPosition || '',
+    contactAddress: company.contactAddress || '',
     allianceStatus: company.allianceStatus === 'APPROVED' ? 'joined' : 'not_joined',
     trainingNeeds: company.trainingNeeds || '',
     otherNeeds: company.otherNeeds || '',
     jobTitles: company.jobTitles || '',
     jobSalaries: company.jobSalaries || '',
-    jobDesc: company.jobDesc || '',
-    jobReq: company.jobReq || '',
+    jobDescriptions: company.jobDescriptions || '',
+    jobRequirements: company.jobRequirements || '',
     jobBenefits: company.jobBenefits || '',
     hiringNum: company.hiringNum || 0
   }
@@ -617,13 +780,15 @@ const resetForm = () => {
     contactName: '',
     contactPhone: '',
     contactEmail: '',
+    contactPosition: '',
+    contactAddress: '',
     allianceStatus: 'not_joined',
     trainingNeeds: '',
     otherNeeds: '',
     jobTitles: '',
     jobSalaries: '',
-    jobDesc: '',
-    jobReq: '',
+    jobDescriptions: '',
+    jobRequirements: '',
     jobBenefits: '',
     hiringNum: 0
   }
@@ -726,8 +891,47 @@ const beforeUpload = (file: File) => {
 /**
  * 上传成功
  */
-const handleUploadSuccess: UploadProps['onSuccess'] = () => {
-  ElMessage.success('数据导入成功')
+const handleUploadSuccess: UploadProps['onSuccess'] = (response: any) => {
+  console.log('导入响应:', response)
+  
+  if (response && response.success !== false) {
+    const successCount = response.successCount || 0
+    const errorCount = response.errorCount || 0
+    const totalCount = response.totalCount || 0
+    
+    if (errorCount > 0) {
+      // 有错误，显示详细信息
+      let message = `导入完成：成功 ${successCount} 条，失败 ${errorCount} 条`
+      if (response.errors && response.errors.length > 0) {
+        message += '\n错误详情：\n' + response.errors.slice(0, 5).join('\n')
+        if (response.errors.length > 5) {
+          message += `\n... 还有 ${response.errors.length - 5} 个错误`
+        }
+      }
+      ElMessage.warning({
+        message,
+        duration: 8000,
+        showClose: true
+      })
+    } else {
+      ElMessage.success('数据导入成功')
+    }
+    
+    // 显示警告信息（如果有）
+    if (response.warnings && response.warnings.length > 0) {
+      setTimeout(() => {
+        ElMessage.info({
+          message: '导入提醒：\n' + response.warnings.slice(0, 3).join('\n'),
+          duration: 6000,
+          showClose: true
+        })
+      }, 1000)
+    }
+  } else {
+    ElMessage.success('数据导入成功')
+  }
+  
+  // 重新加载数据
   loadCompanies()
 }
 
@@ -736,7 +940,31 @@ const handleUploadSuccess: UploadProps['onSuccess'] = () => {
  */
 const handleUploadError: UploadProps['onError'] = (err: any) => {
   console.error('上传失败:', err)
-  ElMessage.error('数据导入失败，请检查文件格式')
+  
+  let errorMessage = '数据导入失败'
+  
+  // 尝试解析错误信息
+  if (err && err.response) {
+    try {
+      const errorData = JSON.parse(err.response)
+      if (errorData.message) {
+        errorMessage = errorData.message
+      } else if (errorData.errors && errorData.errors.length > 0) {
+        errorMessage = '导入失败：\n' + errorData.errors.slice(0, 3).join('\n')
+      }
+    } catch (e) {
+      // 解析失败，使用默认错误信息
+      if (err.message) {
+        errorMessage = err.message
+      }
+    }
+  }
+  
+  ElMessage.error({
+    message: errorMessage,
+    duration: 8000,
+    showClose: true
+  })
 }
 
 /**
@@ -850,6 +1078,25 @@ onMounted(async () => {
   content: '*';
   color: #f56c6c;
   margin-right: 4px;
+}
+
+.logo-uploader .logo {
+  width: 178px;
+  height: 178px;
+  display: block;
+}
+
+.logo-uploader .el-upload {
+  border: 1px dashed var(--el-border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: var(--el-transition-duration-fast);
+}
+
+.logo-uploader .el-upload:hover {
+  border-color: var(--el-color-primary);
 }
 
 .logo-uploader .logo {

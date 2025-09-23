@@ -321,9 +321,9 @@
                     <i class="fa fa-briefcase mr-3 text-green-500 w-5 mt-1"></i>
                     <span class="text-gray-600"><strong>经营范围：</strong>{{ selectedCompany.businessScope }}</span>
                   </div>
-                  <div class="flex items-start" v-if="selectedCompany?.registeredCapital">
+                  <div class="flex items-start" v-if="selectedCompany?.registered_capital">
                     <i class="fa fa-money mr-3 text-green-500 w-5 mt-1"></i>
-                    <span class="text-gray-600"><strong>注册资本：</strong>{{ selectedCompany.registeredCapital }}</span>
+                    <span class="text-gray-600"><strong>注册资本：</strong>{{ selectedCompany.registered_capital }}</span>
                   </div>
                   <div class="flex items-center" v-if="selectedCompany?.establishedDate">
                     <i class="fa fa-calendar mr-3 text-green-500 w-5"></i>
@@ -387,7 +387,7 @@
 
             <!-- 招聘信息标签页 -->
             <div v-if="activeTab === 'recruitment'" class="space-y-4">
-              <div v-if="selectedCompany?.jobTitle || selectedCompany?.salary || selectedCompany?.jobDesc || selectedCompany?.jobReq || selectedCompany?.jobBenefits || selectedCompany?.hiringNum">
+              <div v-if="selectedCompany?.jobTitle || selectedCompany?.salary || selectedCompany?.jobDesc || selectedCompany?.jobReq || selectedCompany?.otherReq || selectedCompany?.hiringNum">
                 <div class="border border-gray-200 rounded-lg p-4 space-y-3">
                   <div class="flex justify-between items-center" v-if="selectedCompany?.jobTitle || selectedCompany?.salary">
                     <h5 class="font-medium text-gray-900 flex items-center">
@@ -417,11 +417,11 @@
                       </div>
                     </div>
                     <div class="space-y-3">
-                      <div v-if="selectedCompany?.jobBenefits || selectedCompany?.otherReq" class="flex items-start">
+                      <div v-if="selectedCompany?.otherReq" class="flex items-start">
                         <i class="fa fa-gift mr-3 text-green-500 w-5 mt-1"></i>
                         <div>
                           <strong class="text-gray-700">福利待遇：</strong>
-                          <p class="text-gray-600 mt-1">{{ selectedCompany?.jobBenefits || selectedCompany?.otherReq || '暂无' }}</p>
+                          <p class="text-gray-600 mt-1">{{ selectedCompany?.otherReq || '暂无' }}</p>
                         </div>
                       </div>
                       <div v-if="selectedCompany?.hiringNum" class="flex items-center">
@@ -787,6 +787,8 @@
               </div>
             </div>
 
+
+
             <!-- 需求信息 -->
             <div class="border-t pt-6">
               <h4 class="text-lg font-semibold text-gray-700 mb-4">需求信息</h4>
@@ -840,13 +842,11 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import companyApi from '@/api/modules/company'
 import { useAuthStore } from '@/stores/auth'
 import { useSystemStore } from '@/stores/system'
-import { getIndustryText, getCompanyNatureText } from '@/utils/industryMapping'
 
 // 定义企业数据接口
 interface Company {
   id: number
   name: string
-  englishName: string
   industry: string
   description: string
   location: string
@@ -874,11 +874,11 @@ interface Company {
   contactPosition?: string
   address?: string
   businessScope?: string
-  jobBenefits?: string
+  englishName?: string
+  establishedDate?: string
   contactAddress?: string
   fax?: string
-  registeredCapital?: string
-  establishedDate?: string
+  registered_capital?: string
 }
 
 // 引入认证store
@@ -1054,8 +1054,8 @@ const closeQRModal = () => {
 
 const getCompanyLogo = (company: Company) => {
   // 如果有logoUrl，直接使用
-  if (company.logoUrl && company.logoUrl.trim()) {
-    let logoPath = company.logoUrl
+  if ((company as any).logoUrl && (company as any).logoUrl.trim()) {
+    let logoPath = (company as any).logoUrl
     // 确保图片路径正确处理
     if (logoPath && !logoPath.startsWith('http')) {
       // 对于相对路径，确保以/开头
@@ -1070,10 +1070,9 @@ const getCompanyLogo = (company: Company) => {
   return '/images/logos/default-logo.png'
 }
 
-// 删除未使用的函数
-// const getCompanyInitials = (name: string) => {
-//   return name.split('').slice(0, 2).join('')
-// }
+const getCompanyInitials = (name: string) => {
+  return name.split('').slice(0, 2).join('')
+}
 
 const handleImageError = (event: Event) => {
   const img = event.target as HTMLImageElement
@@ -1117,7 +1116,15 @@ const getIndustryLabel = (industry: string) => {
     'technology': '通信技术',
     'finance': '金融服务',
     'trade': '贸易物流',
-    'education': '教育培训'
+    'education': '教育培训',
+    // 兼容大写格式
+    'CONSTRUCTION': '建筑工程',
+    'MANUFACTURING': '制造业',
+    'ENERGY': '矿业能源',
+    'TECHNOLOGY': '科技信息',
+    'FINANCE': '金融服务',
+    'TRANSPORTATION': '贸易物流',
+    'EDUCATION': '教育培训'
   }
   return labels[industry] || industry
 }
@@ -1130,7 +1137,15 @@ const getIndustryTagClass = (industry: string) => {
     'technology': 'bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full',
     'finance': 'bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full',
     'trade': 'bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full',
-    'education': 'bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded-full'
+    'education': 'bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded-full',
+    // 兼容大写格式
+    'CONSTRUCTION': 'bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full',
+    'MANUFACTURING': 'bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full',
+    'ENERGY': 'bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full',
+    'TECHNOLOGY': 'bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full',
+    'FINANCE': 'bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full',
+    'TRANSPORTATION': 'bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full',
+    'EDUCATION': 'bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded-full'
   }
   return classes[industry] || 'bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full'
 }
@@ -1138,7 +1153,7 @@ const getIndustryTagClass = (industry: string) => {
 // 生命周期
 // 加载企业数据（与后端同步）
 const loadCompanies = async () => {
-  const params = {
+  const params: any = {
     current: currentPage.value,
     size: itemsPerPage,
     name: searchQuery.value.trim() || undefined,
@@ -1174,14 +1189,13 @@ const loadCompanies = async () => {
       name: item.name,
       englishName: item.englishName,
       industry: item.industryType,
-      industryType: item.industryType,
       description: item.description,
       location: item.city || '',
       address: item.address,
       website: item.website,
       employees: '', // 后台实体类中没有此字段，保持为空
       jobCount: item.hiringNum || 0, // 使用招聘人数作为职位数量
-      allianceStatus: item.allianceStatus === 'not_joined' ? 'not-joined' : item.allianceStatus,
+      allianceStatus: item.allianceStatus,
       companyType: item.companyNature,
       businessNeeds: '',
       businessScope: item.businessScope,
@@ -1250,6 +1264,12 @@ const editCompany = (company: any) => {
   console.log('=== 企业编辑调试开始 ===')
   console.log('原始企业数据:', JSON.stringify(company, null, 2))
   
+  // 特别调试入盟状态字段
+  const rawAllianceStatus = company.allianceStatus || company.alliance_status || ''
+  console.log('🔍 入盟状态原始值:', rawAllianceStatus, '(类型:', typeof rawAllianceStatus, ')')
+  const convertedAllianceStatus = getAllianceStatusText(rawAllianceStatus)
+  console.log('🔄 入盟状态转换后:', convertedAllianceStatus)
+  
   // 逐个字段调试映射过程
   const mappedData = {
     id: company.id,
@@ -1261,7 +1281,7 @@ const editCompany = (company: any) => {
     nature: company.companyNature || company.nature || company.companyType || '',
     businessScope: company.businessScope || company.business_scope || '',
     website: company.website || '',
-    allianceStatus: company.allianceStatus || company.alliance_status || '',
+    allianceStatus: convertedAllianceStatus,
     description: company.description || company.intro || '',
     contactName: company.contactName || company.contact_name || '',
     contactPhone: company.contactPhone || company.phone || company.contact_phone || '',
@@ -1298,6 +1318,7 @@ const editCompany = (company: any) => {
   companyForm.value = mappedData
   
   console.log('设置表单数据后的companyForm:', JSON.stringify(companyForm.value, null, 2))
+  console.log('特别检查入盟状态字段:', companyForm.value.allianceStatus)
   console.log('=== 企业编辑调试结束 ===')
   
   showEditModal.value = true
@@ -1370,6 +1391,61 @@ const submitCompanyForm = async () => {
   } finally {
     submitting.value = false
   }
+}
+
+// 工具函数
+const getIndustryText = (industry: string) => {
+  const map: Record<string, string> = {
+    'construction': '建筑工程',
+    'manufacturing': '制造业',
+    'mining': '矿业能源',
+    'technology': '科技信息',
+    'finance': '金融服务',
+    'trade': '贸易物流',
+    'education': '教育培训',
+    'CONSTRUCTION': '建筑工程',
+    'MANUFACTURING': '制造业',
+    'ENERGY': '矿业能源',
+    'TECHNOLOGY': '科技信息',
+    'FINANCE': '金融服务',
+    'TRANSPORTATION': '贸易物流',
+    'EDUCATION': '教育培训'
+  }
+  return map[industry] || industry
+}
+
+const getCompanyNatureText = (nature: string) => {
+  const map: Record<string, string> = {
+    'central-soe': '央企',
+    'state-owned': '国企',
+    'private-listed': '民营上市企业',
+    'other': '其他',
+    // 兼容旧的格式
+    'central_enterprise': '央企',
+    'state_owned': '国企',
+    'private_listed': '民营上市企业',
+    'CENTRAL_SOE': '央企',
+    'STATE_OWNED': '国企',
+    'PRIVATE_LISTED': '民营上市企业',
+    'OTHER': '其他'
+  }
+  return map[nature] || nature
+}
+
+const getAllianceStatusText = (status: string) => {
+  console.log('getAllianceStatusText 输入值:', status)
+  const statusMap: Record<string, string> = {
+    'joined': '已入盟',
+    'not_joined': '未入盟',
+    'not-joined': '未入盟',
+    'applying': '申请中',
+    'JOINED': '已入盟',
+    'NOT_JOINED': '未入盟',
+    'APPLYING': '申请中'
+  }
+  const result = statusMap[status] || status
+  console.log('getAllianceStatusText 输出值:', result)
+  return result
 }
 
 onMounted(async () => {

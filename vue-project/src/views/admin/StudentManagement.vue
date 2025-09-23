@@ -127,8 +127,8 @@
           <el-col :span="12">
             <el-form-item label="性别" prop="gender">
               <el-select v-model="editForm.gender" placeholder="请选择性别" style="width: 100%">
-                <el-option label="男" value="男" />
-                <el-option label="女" value="女" />
+                <el-option label="男" value="male" />
+                <el-option label="女" value="female" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -202,10 +202,7 @@
           <el-col :span="12">
             <el-form-item label="中文水平" prop="chineseLevel">
               <el-select v-model="editForm.chineseLevel" placeholder="请选择中文水平" style="width: 100%">
-                <el-option label="HSK 6" value="hsk6" />
-                <el-option label="HSK 5" value="hsk5" />
-                <el-option label="HSK 4" value="hsk4" />
-                <el-option label="HSK 3" value="hsk3" />
+                <el-option label="母语水平" value="native" />
                 <el-option label="高级" value="advanced" />
                 <el-option label="中级" value="intermediate" />
                 <el-option label="初级" value="beginner" />
@@ -277,8 +274,8 @@
           <el-col :span="12">
             <el-form-item label="性别" prop="gender">
               <el-select v-model="newStudent.gender" placeholder="请选择性别" style="width: 100%">
-                <el-option label="男" value="男" />
-                <el-option label="女" value="女" />
+                <el-option label="男" value="male" />
+                <el-option label="女" value="female" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -352,10 +349,7 @@
           <el-col :span="12">
             <el-form-item label="中文水平" prop="chineseLevel">
               <el-select v-model="newStudent.chineseLevel" placeholder="请选择中文水平" style="width: 100%">
-                <el-option label="HSK 6" value="hsk6" />
-                <el-option label="HSK 5" value="hsk5" />
-                <el-option label="HSK 4" value="hsk4" />
-                <el-option label="HSK 3" value="hsk3" />
+                <el-option label="母语水平" value="native" />
                 <el-option label="高级" value="advanced" />
                 <el-option label="中级" value="intermediate" />
                 <el-option label="初级" value="beginner" />

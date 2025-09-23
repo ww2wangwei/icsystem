@@ -407,7 +407,7 @@ const companyForm = ref({
   industry_type: '',
   company_nature: '',
   website: '',
-  alliance_status: '',
+  allianceStatus: '',
   description: '',
   address: '',
   businessScope: '',
@@ -726,7 +726,7 @@ const handleMyCompany = async () => {
         console.log('=== 企业数据所有字段名 ===')
         console.log('所有字段:', Object.keys(companyData))
         
-        // 填充表单数据 - 处理字段映射（注意：前端表单使用下划线命名）
+        // 填充表单数据 - 修复字段映射问题
       const mappedData = {
         id: companyData.id || '',
         name: companyData.name || '',
@@ -735,7 +735,8 @@ const handleMyCompany = async () => {
         industry_type: companyData.industryType || companyData.industry_type || '',
         company_nature: companyData.companyNature || companyData.company_nature || '',
         website: companyData.website || '',
-        alliance_status: companyData.allianceStatus || companyData.alliance_status || '',
+        // 🔧 修复：SchoolCompanyModal期望的是驼峰命名的allianceStatus
+        allianceStatus: companyData.allianceStatus || companyData.alliance_status || '',
         description: companyData.description || companyData.introduction || '',
         address: companyData.address || '',
         businessScope: companyData.businessScope || '',
@@ -998,7 +999,7 @@ const closeEditCompanyModal = () => {
     industry_type: '',
     company_nature: '',
     website: '',
-    alliance_status: '',
+    allianceStatus: '',
     description: '',
     address: '',
     businessScope: '',
@@ -1071,7 +1072,7 @@ const submitCompanyForm = async () => {
       industryType: companyForm.value.industry_type,
       companyNature: companyForm.value.company_nature,
       website: companyForm.value.website,
-      allianceStatus: companyForm.value.alliance_status,
+      allianceStatus: companyForm.value.allianceStatus,
       description: companyForm.value.description,
       address: companyForm.value.address,
       businessScope: companyForm.value.businessScope,

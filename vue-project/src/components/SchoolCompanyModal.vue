@@ -641,8 +641,8 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="入盟状态" prop="alliance_status">
-                  <el-select v-model="formData.alliance_status" placeholder="请选择入盟状态" style="width: 100%">
+                <el-form-item label="入盟状态" prop="allianceStatus">
+                  <el-select v-model="formData.allianceStatus" placeholder="请选择入盟状态" style="width: 100%">
                     <el-option label="已入盟" value="joined" />
                     <el-option label="未入盟" value="not_joined" />
                   </el-select>

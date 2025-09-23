@@ -1,123 +1,115 @@
 /**
- * 行业类型映射配置
- * 用于统一管理行业类型的中英文对照和显示样式
+ * 行业映射工具函数
+ * 提供行业类型、企业性质、入盟状态等的文本映射和样式映射
  */
 
-/**
- * 行业类型中英文映射表
- */
-export const industryTypeMap: Record<string, string> = {
-  'CONSTRUCTION': '建筑施工',
-  'TECHNOLOGY': '通信技术', 
-  'MANUFACTURING': '制造业',
-  'FINANCE': '金融服务',
-  'EDUCATION': '教育培训',
-  'HEALTHCARE': '医疗健康',
-  'ENERGY': '矿业能源',
-  'TRANSPORTATION': '贸易物流',
-  'AGRICULTURE': '农业',
-  'OTHER': '其他'
+// 行业映射工具函数
+export const getIndustryText = (industry: string) => {
+  const map: Record<string, string> = {
+    'construction': '建筑工程',
+    'manufacturing': '制造业',
+    'mining': '矿业能源',
+    'technology': '科技信息',
+    'finance': '金融服务',
+    'trade': '贸易物流',
+    'education': '教育培训',
+    'CONSTRUCTION': '建筑工程',
+    'MANUFACTURING': '制造业',
+    'ENERGY': '矿业能源',
+    'TECHNOLOGY': '科技信息',
+    'FINANCE': '金融服务',
+    'TRANSPORTATION': '贸易物流',
+    'EDUCATION': '教育培训'
+  }
+  return map[industry] || industry
+}
+
+// 企业性质映射工具函数
+export const getCompanyNatureText = (nature: string) => {
+  const map: Record<string, string> = {
+    'central-soe': '央企',
+    'state-owned': '国企',
+    'private-listed': '民营上市企业',
+    'other': '其他',
+    // 兼容旧的格式
+    'central_enterprise': '央企',
+    'state_owned': '国企',
+    'private_listed': '民营上市企业',
+    'CENTRAL_SOE': '央企',
+    'STATE_OWNED': '国企',
+    'PRIVATE_LISTED': '民营上市企业',
+    'OTHER': '其他'
+  }
+  return map[nature] || nature
+}
+
+// 获取行业标签类型（用于样式）
+export const getIndustryTagType = (industry: string) => {
+  const typeMap: Record<string, string> = {
+    'construction': 'warning',
+    'manufacturing': 'success',
+    'mining': 'danger',
+    'technology': 'primary',
+    'finance': 'info',
+    'trade': 'secondary',
+    'education': 'light',
+    'CONSTRUCTION': 'warning',
+    'MANUFACTURING': 'success',
+    'ENERGY': 'danger',
+    'TECHNOLOGY': 'primary',
+    'FINANCE': 'info',
+    'TRANSPORTATION': 'secondary',
+    'EDUCATION': 'light'
+  }
+  return typeMap[industry] || 'secondary'
+}
+
+// 获取企业性质标签类型（用于样式）
+export const getCompanyNatureTagType = (nature: string) => {
+  const typeMap: Record<string, string> = {
+    'central-soe': 'danger',
+    'state-owned': 'warning',
+    'private-listed': 'success',
+    'other': 'secondary',
+    'central_enterprise': 'danger',
+    'state_owned': 'warning',
+    'private_listed': 'success',
+    'CENTRAL_SOE': 'danger',
+    'STATE_OWNED': 'warning',
+    'PRIVATE_LISTED': 'success',
+    'OTHER': 'secondary'
+  }
+  return typeMap[nature] || 'secondary'
 }
 
 /**
- * 行业类型标签样式映射
- */
-export const industryTagTypeMap: Record<string, string> = {
-  'CONSTRUCTION': 'warning',
-  'TECHNOLOGY': 'primary',
-  'MANUFACTURING': 'warning',
-  'FINANCE': 'success',
-  'EDUCATION': 'info',
-  'HEALTHCARE': 'danger',
-  'ENERGY': 'success',
-  'TRANSPORTATION': 'primary',
-  'AGRICULTURE': 'info',
-  'OTHER': ''
-}
-
-/**
- * 获取行业类型的中文显示名称
- * @param industryType 行业类型英文代码
- * @returns 中文显示名称
- */
-export const getIndustryText = (industryType: string): string => {
-  return industryTypeMap[industryType] || industryType
-}
-
-/**
- * 获取行业类型标签的样式类型
- * @param industryType 行业类型英文代码
- * @returns Element Plus 标签样式类型
- */
-export const getIndustryTagType = (industryType: string): string => {
-  return industryTagTypeMap[industryType] || ''
-}
-
-/**
- * 企业性质映射表
- */
-export const companyNatureMap: Record<string, string> = {
-  'central-soe': '央企',
-  'state-owned': '国企', 
-  'private-listed': '民营上市企业',
-  'other': '其他',
-  // 兼容旧的格式
-  'central_enterprise': '央企',
-  'state_owned': '国企',
-  'private_listed': '民营上市企业',
-  'CENTRAL_SOE': '央企',
-  'STATE_OWNED': '国企',
-  'PRIVATE_LISTED': '民营上市企业',
-  'OTHER': '其他'
-}
-
-/**
- * 获取企业性质的中文显示名称
- * @param companyNature 企业性质代码
- * @returns 中文显示名称
- */
-export const getCompanyNatureText = (companyNature: string): string => {
-  return companyNatureMap[companyNature] || companyNature
-}
-
-/**
- * 入盟状态映射表
- */
-export const allianceStatusMap: Record<string, string> = {
-  'PENDING': '待审核',
-  'APPROVED': '已入盟', 
-  'REJECTED': '已拒绝',
-  'not_joined': '未入盟',
-  'joined': '已入盟',
-  'pending': '申请中'
-}
-
-/**
- * 入盟状态标签样式映射
- */
-export const allianceStatusTagTypeMap: Record<string, string> = {
-  'PENDING': 'warning',
-  'APPROVED': 'success',
-  'REJECTED': 'danger',
-  'not_joined': 'info',
-  'joined': 'success',
-  'pending': 'warning'
-}
-
-/**
- * 获取入盟状态的中文显示名称
- * @param status 入盟状态代码
- * @returns 中文显示名称
+ * 获取联盟状态文本
+ * @param status 联盟状态代码
+ * @returns 联盟状态中文名称
  */
 export const getAllianceStatusText = (status: string): string => {
-  return allianceStatusMap[status] || status
+  const map: Record<string, string> = {
+    'pending': '待审核',
+    'approved': '已入盟',
+    'rejected': '已拒绝',
+    'joined': '已入盟',
+    'not_joined': '未入盟'
+  }
+  return map[status] || status
 }
 
 /**
- * 获取入盟状态标签的样式类型
- * @param status 入盟状态代码
- * @returns Element Plus 标签样式类型
+ * 获取联盟状态标签样式
+ * @param status 联盟状态代码
+ * @returns CSS类名
  */
 export const getAllianceStatusType = (status: string): string => {
-  return allianceStatusTagTypeMap[status] || 'info'
+  const map: Record<string, string> = {
+    'pending': 'warning',
+    'approved': 'success',
+    'rejected': 'danger',
+    'joined': 'success',
+    'not_joined': 'info'
+  }
+  return map[status] || 'default'
 }

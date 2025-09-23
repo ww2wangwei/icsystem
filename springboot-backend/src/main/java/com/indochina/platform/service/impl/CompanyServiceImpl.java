@@ -21,9 +21,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -449,9 +447,12 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
             // 创建标题行
             Row headerRow = sheet.createRow(0);
             String[] headers = {
-                "ID", "企业名称", "英文名称", "企业简介", "官网地址", 
+                "ID", "企业名称", "英文名称", "企业简介", "Logo URL", "官网地址", 
                 "企业性质", "行业类型", "所在城市", "详细地址", "经营范围",
-                "联系人", "联系电话", "联系邮箱", "入盟状态", "创建时间"
+                "联系人", "联系人职位", "联系电话", "联系邮箱", "联系地址",
+                "职位名称", "薪资范围", "职位描述", "任职要求", "福利待遇", "招聘人数",
+                "培训需求", "其他需求", "入盟状态", "所属用户ID", 
+                "创建时间", "更新时间", "创建人", "更新人"
             };
             
             for (int i = 0; i < headers.length; i++) {
@@ -468,17 +469,32 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
                 row.createCell(1).setCellValue(company.getName() != null ? company.getName() : "");
                 row.createCell(2).setCellValue(company.getEnglishName() != null ? company.getEnglishName() : "");
                 row.createCell(3).setCellValue(company.getDescription() != null ? company.getDescription() : "");
-                row.createCell(4).setCellValue(company.getWebsite() != null ? company.getWebsite() : "");
-                row.createCell(5).setCellValue(company.getCompanyNature() != null ? company.getCompanyNature() : "");
-                row.createCell(6).setCellValue(company.getIndustryType() != null ? company.getIndustryType() : "");
-                row.createCell(7).setCellValue(company.getCity() != null ? company.getCity() : "");
-                row.createCell(8).setCellValue(company.getAddress() != null ? company.getAddress() : "");
-                row.createCell(9).setCellValue(company.getBusinessScope() != null ? company.getBusinessScope() : "");
-                row.createCell(10).setCellValue(company.getContactName() != null ? company.getContactName() : "");
-                row.createCell(11).setCellValue(company.getContactPhone() != null ? company.getContactPhone() : "");
-                row.createCell(12).setCellValue(company.getContactEmail() != null ? company.getContactEmail() : "");
-                row.createCell(13).setCellValue(company.getAllianceStatus() != null ? company.getAllianceStatus() : "");
-                row.createCell(14).setCellValue(company.getCreateTime() != null ? company.getCreateTime().toString() : "");
+                row.createCell(4).setCellValue(company.getLogoUrl() != null ? company.getLogoUrl() : "");
+                row.createCell(5).setCellValue(company.getWebsite() != null ? company.getWebsite() : "");
+                row.createCell(6).setCellValue(company.getCompanyNature() != null ? company.getCompanyNature() : "");
+                row.createCell(7).setCellValue(company.getIndustryType() != null ? company.getIndustryType() : "");
+                row.createCell(8).setCellValue(company.getCity() != null ? company.getCity() : "");
+                row.createCell(9).setCellValue(company.getAddress() != null ? company.getAddress() : "");
+                row.createCell(10).setCellValue(company.getBusinessScope() != null ? company.getBusinessScope() : "");
+                row.createCell(11).setCellValue(company.getContactName() != null ? company.getContactName() : "");
+                row.createCell(12).setCellValue(company.getContactPosition() != null ? company.getContactPosition() : "");
+                row.createCell(13).setCellValue(company.getContactPhone() != null ? company.getContactPhone() : "");
+                row.createCell(14).setCellValue(company.getContactEmail() != null ? company.getContactEmail() : "");
+                row.createCell(15).setCellValue(company.getContactAddress() != null ? company.getContactAddress() : "");
+                row.createCell(16).setCellValue(company.getJobTitles() != null ? company.getJobTitles() : "");
+                row.createCell(17).setCellValue(company.getJobSalaries() != null ? company.getJobSalaries() : "");
+                row.createCell(18).setCellValue(company.getJobDescriptions() != null ? company.getJobDescriptions() : "");
+                row.createCell(19).setCellValue(company.getJobRequirements() != null ? company.getJobRequirements() : "");
+                row.createCell(20).setCellValue(company.getJobBenefits() != null ? company.getJobBenefits() : "");
+                row.createCell(21).setCellValue(company.getHiringNum() != null ? company.getHiringNum() : 0);
+                row.createCell(22).setCellValue(company.getTrainingNeeds() != null ? company.getTrainingNeeds() : "");
+                row.createCell(23).setCellValue(company.getOtherNeeds() != null ? company.getOtherNeeds() : "");
+                row.createCell(24).setCellValue(company.getAllianceStatus() != null ? company.getAllianceStatus() : "");
+                row.createCell(25).setCellValue(company.getOwnerUserId() != null ? company.getOwnerUserId() : 0);
+                row.createCell(26).setCellValue(company.getCreateTime() != null ? company.getCreateTime().toString() : "");
+                row.createCell(27).setCellValue(company.getUpdateTime() != null ? company.getUpdateTime().toString() : "");
+                row.createCell(28).setCellValue(company.getCreateBy() != null ? company.getCreateBy() : 0);
+                row.createCell(29).setCellValue(company.getUpdateBy() != null ? company.getUpdateBy() : 0);
             }
             
             // 自动调整列宽
@@ -499,10 +515,323 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
         }
     }
 
+    /**
+     * 从Excel文件导入企业数据
+     * @param file Excel文件
+     * @param currentUserId 当前用户ID
+     * @return 导入结果统计信息
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> importFromExcel(MultipartFile file, Long currentUserId) {
-        // Excel导入功能待实现
-        throw new UnsupportedOperationException("Excel导入功能待实现");
+        Map<String, Object> result = new HashMap<>();
+        List<String> errors = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        int successCount = 0;
+        int errorCount = 0;
+        
+        try {
+            // 验证文件
+            if (file == null || file.isEmpty()) {
+                throw new IllegalArgumentException("文件不能为空");
+            }
+            
+            if (!file.getOriginalFilename().toLowerCase().endsWith(".xlsx") && 
+                !file.getOriginalFilename().toLowerCase().endsWith(".xls")) {
+                throw new IllegalArgumentException("文件格式不正确，请上传Excel文件");
+            }
+            
+            // 读取Excel文件
+            Workbook workbook = WorkbookFactory.create(file.getInputStream());
+            Sheet sheet = workbook.getSheetAt(0);
+            
+            // 验证表头
+            Row headerRow = sheet.getRow(0);
+            if (headerRow == null) {
+                throw new IllegalArgumentException("Excel文件格式错误：缺少表头");
+            }
+            
+            // 预期的表头顺序（与模板一致）
+            String[] expectedHeaders = {
+                "ID", "企业名称", "英文名称", "企业简介", "Logo URL", "官网地址", 
+                "企业性质", "行业类型", "所在城市", "详细地址", "经营范围",
+                "联系人", "联系人职位", "联系电话", "联系邮箱", "联系地址",
+                "职位名称", "薪资范围", "职位描述", "任职要求", "福利待遇", "招聘人数",
+                "培训需求", "其他需求", "入盟状态", "所属用户ID", 
+                "创建时间", "更新时间", "创建人", "更新人"
+            };
+            
+            // 验证表头
+            for (int i = 0; i < expectedHeaders.length; i++) {
+                Cell cell = headerRow.getCell(i);
+                String headerValue = cell != null ? cell.getStringCellValue().trim() : "";
+                if (!expectedHeaders[i].equals(headerValue) && !headerValue.startsWith(expectedHeaders[i].replace("*", ""))) {
+                    warnings.add("第" + (i + 1) + "列表头不匹配，期望：" + expectedHeaders[i] + "，实际：" + headerValue);
+                }
+            }
+            
+            // 处理数据行
+            for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                Row row = sheet.getRow(rowIndex);
+                if (row == null || isEmptyRow(row)) {
+                    continue; // 跳过空行
+                }
+                
+                try {
+                    Company company = parseRowToCompany(row, currentUserId, rowIndex + 1);
+                    if (company != null) {
+                        // 验证必填字段
+                        List<String> validationErrors = validateCompany(company, rowIndex + 1);
+                        if (!validationErrors.isEmpty()) {
+                            errors.addAll(validationErrors);
+                            errorCount++;
+                            continue;
+                        }
+                        
+                        // 保存企业
+                        this.save(company);
+                        successCount++;
+                    }
+                } catch (Exception e) {
+                    errors.add("第" + (rowIndex + 1) + "行数据处理失败：" + e.getMessage());
+                    errorCount++;
+                }
+            }
+            
+            workbook.close();
+            
+        } catch (Exception e) {
+            log.error("导入Excel失败", e);
+            errors.add("文件处理失败：" + e.getMessage());
+        }
+        
+        // 构建返回结果
+        result.put("success", errors.isEmpty());
+        result.put("successCount", successCount);
+        result.put("errorCount", errorCount);
+        result.put("totalCount", successCount + errorCount);
+        result.put("errors", errors);
+        result.put("warnings", warnings);
+        
+        // 根据导入结果设置消息
+        if (errors.isEmpty()) {
+            result.put("message", "导入成功");
+        } else {
+            result.put("message", String.format("导入完成：成功 %d 条，失败 %d 条", successCount, errorCount));
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 检查行是否为空
+     * @param row Excel行
+     * @return 是否为空行
+     */
+    private boolean isEmptyRow(Row row) {
+        for (int i = 0; i < row.getLastCellNum(); i++) {
+            Cell cell = row.getCell(i);
+            if (cell != null && cell.getCellType() != CellType.BLANK) {
+                String value = getCellStringValue(cell);
+                if (StringUtils.hasText(value)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    
+    /**
+     * 将Excel行数据转换为Company对象
+     * @param row Excel行
+     * @param currentUserId 当前用户ID
+     * @param rowNumber 行号（用于错误提示）
+     * @return Company对象
+     */
+    private Company parseRowToCompany(Row row, Long currentUserId, int rowNumber) {
+        Company company = new Company();
+        
+        try {
+            // 基础信息
+            company.setName(getCellStringValue(row.getCell(1))); // 企业名称
+            company.setEnglishName(getCellStringValue(row.getCell(2))); // 英文名称
+            company.setDescription(getCellStringValue(row.getCell(3))); // 企业简介
+            company.setLogoUrl(getCellStringValue(row.getCell(4))); // Logo URL
+            company.setWebsite(getCellStringValue(row.getCell(5))); // 官网地址
+            company.setCompanyNature(getCellStringValue(row.getCell(6))); // 企业性质
+            company.setIndustryType(getCellStringValue(row.getCell(7))); // 行业类型
+            company.setCity(getCellStringValue(row.getCell(8))); // 所在城市
+            company.setAddress(getCellStringValue(row.getCell(9))); // 详细地址
+            company.setBusinessScope(getCellStringValue(row.getCell(10))); // 经营范围
+            
+            // 联系信息
+            company.setContactName(getCellStringValue(row.getCell(11))); // 联系人
+            company.setContactPosition(getCellStringValue(row.getCell(12))); // 联系人职位
+            company.setContactPhone(getCellStringValue(row.getCell(13))); // 联系电话
+            company.setContactEmail(getCellStringValue(row.getCell(14))); // 联系邮箱
+            company.setContactAddress(getCellStringValue(row.getCell(15))); // 联系地址
+            
+            // 招聘信息
+            company.setJobTitles(getCellStringValue(row.getCell(16))); // 职位名称
+            company.setJobSalaries(getCellStringValue(row.getCell(17))); // 薪资范围
+            company.setJobDescriptions(getCellStringValue(row.getCell(18))); // 职位描述
+            company.setJobRequirements(getCellStringValue(row.getCell(19))); // 任职要求
+            company.setJobBenefits(getCellStringValue(row.getCell(20))); // 福利待遇
+            
+            // 招聘人数处理
+            String recruitmentCountStr = getCellStringValue(row.getCell(21));
+            if (StringUtils.hasText(recruitmentCountStr)) {
+                try {
+                    company.setHiringNum(Integer.parseInt(recruitmentCountStr.trim()));
+                } catch (NumberFormatException e) {
+                    // 如果不是数字，设为null
+                    company.setHiringNum(null);
+                }
+            }
+            
+            // 其他信息
+            company.setTrainingNeeds(getCellStringValue(row.getCell(22))); // 培训需求
+            company.setOtherNeeds(getCellStringValue(row.getCell(23))); // 其他需求
+            company.setAllianceStatus(getCellStringValue(row.getCell(24))); // 入盟状态
+            
+            // 设置系统字段
+            company.setOwnerUserId(currentUserId);
+            company.setCreateTime(LocalDateTime.now());
+            company.setUpdateTime(LocalDateTime.now());
+            company.setCreateBy(currentUserId);
+            company.setUpdateBy(currentUserId);
+            
+            return company;
+            
+        } catch (Exception e) {
+            throw new RuntimeException("第" + rowNumber + "行数据解析失败：" + e.getMessage());
+        }
+    }
+    
+    /**
+     * 获取单元格字符串值
+     * @param cell Excel单元格
+     * @return 字符串值
+     */
+    private String getCellStringValue(Cell cell) {
+        if (cell == null) {
+            return null;
+        }
+        
+        switch (cell.getCellType()) {
+            case STRING:
+                return cell.getStringCellValue().trim();
+            case NUMERIC:
+                if (DateUtil.isCellDateFormatted(cell)) {
+                    return cell.getDateCellValue().toString();
+                } else {
+                    // 处理数字，避免科学计数法
+                    double numericValue = cell.getNumericCellValue();
+                    if (numericValue == (long) numericValue) {
+                        return String.valueOf((long) numericValue);
+                    } else {
+                        return String.valueOf(numericValue);
+                    }
+                }
+            case BOOLEAN:
+                return String.valueOf(cell.getBooleanCellValue());
+            case FORMULA:
+                return cell.getCellFormula();
+            default:
+                return null;
+        }
+    }
+    
+    /**
+     * 验证Company对象的必填字段
+     * @param company Company对象
+     * @param rowNumber 行号
+     * @return 验证错误列表
+     */
+    private List<String> validateCompany(Company company, int rowNumber) {
+        List<String> errors = new ArrayList<>();
+        
+        // 验证必填字段
+        if (!StringUtils.hasText(company.getName())) {
+            errors.add("第" + rowNumber + "行：企业名称不能为空");
+        }
+        
+        if (!StringUtils.hasText(company.getCompanyNature())) {
+            errors.add("第" + rowNumber + "行：企业性质不能为空");
+        } else {
+            // 验证企业性质枚举值
+            String[] validNatures = {"CENTRAL_SOE", "STATE_OWNED", "PRIVATE_LISTED", "PRIVATE", "FOREIGN", "JOINT_VENTURE", "OTHER"};
+            boolean isValidNature = false;
+            for (String validNature : validNatures) {
+                if (validNature.equalsIgnoreCase(company.getCompanyNature())) {
+                    company.setCompanyNature(validNature); // 统一大小写
+                    isValidNature = true;
+                    break;
+                }
+            }
+            if (!isValidNature) {
+                errors.add("第" + rowNumber + "行：企业性质值无效，请使用：" + String.join(", ", validNatures));
+            }
+        }
+        
+        if (!StringUtils.hasText(company.getIndustryType())) {
+            errors.add("第" + rowNumber + "行：行业类型不能为空");
+        } else {
+            // 验证行业类型枚举值
+            String[] validTypes = {"TECHNOLOGY", "MANUFACTURING", "FINANCE", "EDUCATION", "HEALTHCARE", "CONSTRUCTION", "ENERGY", "TRANSPORTATION", "AGRICULTURE", "OTHER"};
+            boolean isValidType = false;
+            for (String validType : validTypes) {
+                if (validType.equalsIgnoreCase(company.getIndustryType())) {
+                    company.setIndustryType(validType); // 统一大小写
+                    isValidType = true;
+                    break;
+                }
+            }
+            if (!isValidType) {
+                errors.add("第" + rowNumber + "行：行业类型值无效，请使用：" + String.join(", ", validTypes));
+            }
+        }
+        
+        if (!StringUtils.hasText(company.getCity())) {
+            errors.add("第" + rowNumber + "行：所在城市不能为空");
+        }
+        
+        if (!StringUtils.hasText(company.getContactName())) {
+            errors.add("第" + rowNumber + "行：联系人不能为空");
+        }
+        
+        if (!StringUtils.hasText(company.getContactPhone())) {
+            errors.add("第" + rowNumber + "行：联系电话不能为空");
+        }
+        
+        // 验证入盟状态
+        if (StringUtils.hasText(company.getAllianceStatus())) {
+            String[] validStatuses = {"not_joined", "pending", "joined"};
+            boolean isValidStatus = false;
+            for (String validStatus : validStatuses) {
+                if (validStatus.equalsIgnoreCase(company.getAllianceStatus())) {
+                    company.setAllianceStatus(validStatus); // 统一大小写
+                    isValidStatus = true;
+                    break;
+                }
+            }
+            if (!isValidStatus) {
+                errors.add("第" + rowNumber + "行：入盟状态值无效，请使用：" + String.join(", ", validStatuses));
+            }
+        } else {
+            // 如果为空，设置默认值
+            company.setAllianceStatus("not_joined");
+        }
+        
+        // 验证邮箱格式
+        if (StringUtils.hasText(company.getContactEmail())) {
+            String emailRegex = "^[A-Za-z0-9+_.-]+@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})$";
+            if (!company.getContactEmail().matches(emailRegex)) {
+                errors.add("第" + rowNumber + "行：联系邮箱格式不正确");
+            }
+        }
+        
+        return errors;
     }
 
     @Override
@@ -514,9 +843,12 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
             // 创建标题行
             Row headerRow = sheet.createRow(0);
             String[] headers = {
-                "企业名称*", "英文名称", "企业简介", "官网地址", 
+                "ID", "企业名称*", "英文名称", "企业简介", "Logo URL", "官网地址", 
                 "企业性质*", "行业类型*", "所在城市*", "详细地址", "经营范围",
-                "联系人*", "联系电话*", "联系邮箱", "入盟状态"
+                "联系人*", "联系人职位", "联系电话*", "联系邮箱", "联系地址",
+                "职位名称", "薪资范围", "职位描述", "任职要求", "福利待遇", "招聘人数",
+                "培训需求", "其他需求", "入盟状态", "所属用户ID", 
+                "创建时间", "更新时间", "创建人", "更新人"
             };
             
             // 设置标题样式
@@ -535,23 +867,40 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
             
             // 添加示例数据行
             Row exampleRow = sheet.createRow(1);
-            exampleRow.createCell(0).setCellValue("示例企业有限公司");
-            exampleRow.createCell(1).setCellValue("Example Company Ltd");
-            exampleRow.createCell(2).setCellValue("这是一个示例企业的简介");
-            exampleRow.createCell(3).setCellValue("https://www.example.com");
-            exampleRow.createCell(4).setCellValue("PRIVATE");
-            exampleRow.createCell(5).setCellValue("TECHNOLOGY");
-            exampleRow.createCell(6).setCellValue("雅加达");
-            exampleRow.createCell(7).setCellValue("雅加达市中心商业区");
-            exampleRow.createCell(8).setCellValue("软件开发、技术咨询");
-            exampleRow.createCell(9).setCellValue("张三");
-            exampleRow.createCell(10).setCellValue("+62-21-12345678");
-            exampleRow.createCell(11).setCellValue("contact@example.com");
-            exampleRow.createCell(12).setCellValue("not_joined");
+            exampleRow.createCell(0).setCellValue(""); // ID (导入时忽略)
+            exampleRow.createCell(1).setCellValue("测试企业1");
+            exampleRow.createCell(2).setCellValue("Test Company 1");
+            exampleRow.createCell(3).setCellValue("测试企业1简介");
+            exampleRow.createCell(4).setCellValue("");
+            exampleRow.createCell(5).setCellValue("");
+            exampleRow.createCell(6).setCellValue("PRIVATE");
+            exampleRow.createCell(7).setCellValue("TECHNOLOGY");
+            exampleRow.createCell(8).setCellValue("北京市");
+            exampleRow.createCell(9).setCellValue("北京市朝阳区");
+            exampleRow.createCell(10).setCellValue("软件开发");
+            exampleRow.createCell(11).setCellValue("张三");
+            exampleRow.createCell(12).setCellValue("总经理");
+            exampleRow.createCell(13).setCellValue("13800138001");
+            exampleRow.createCell(14).setCellValue("zhangsan@test.com");
+            exampleRow.createCell(15).setCellValue("北京市朝阳区");
+            exampleRow.createCell(16).setCellValue("软件工程师");
+            exampleRow.createCell(17).setCellValue("8000-15000");
+            exampleRow.createCell(18).setCellValue("负责软件开发");
+            exampleRow.createCell(19).setCellValue("计算机专业");
+            exampleRow.createCell(20).setCellValue("五险一金");
+            exampleRow.createCell(21).setCellValue("5");
+            exampleRow.createCell(22).setCellValue("技术培训");
+            exampleRow.createCell(23).setCellValue("无");
+            exampleRow.createCell(24).setCellValue("not_joined");
+            exampleRow.createCell(25).setCellValue(""); // 所属用户ID (导入时忽略)
+            exampleRow.createCell(26).setCellValue(""); // 创建时间 (导入时忽略)
+            exampleRow.createCell(27).setCellValue(""); // 更新时间 (导入时忽略)
+            exampleRow.createCell(28).setCellValue(""); // 创建人 (导入时忽略)
+            exampleRow.createCell(29).setCellValue(""); // 更新人 (导入时忽略)
             
             // 添加说明行
             Row noteRow = sheet.createRow(3);
-            noteRow.createCell(0).setCellValue("说明：带*号的字段为必填项");
+            noteRow.createCell(0).setCellValue("说明：带*号的字段为必填项，带(导入时忽略)的字段系统自动生成");
             
             Row noteRow2 = sheet.createRow(4);
             noteRow2.createCell(0).setCellValue("企业性质可选值：CENTRAL_SOE(央企), STATE_OWNED(国企), PRIVATE_LISTED(民营上市), PRIVATE(民营), FOREIGN(外资), JOINT_VENTURE(合资), OTHER(其他)");
@@ -561,6 +910,12 @@ public class CompanyServiceImpl extends BaseServiceImpl<CompanyMapper, Company> 
             
             Row noteRow4 = sheet.createRow(6);
             noteRow4.createCell(0).setCellValue("入盟状态可选值：not_joined(未入盟), pending(申请中), joined(已入盟)");
+            
+            Row noteRow5 = sheet.createRow(7);
+            noteRow5.createCell(0).setCellValue("职位名称、薪资范围、职位描述、任职要求、福利待遇、招聘人数、培训需求、其他需求等字段可根据实际情况填写");
+            
+            Row noteRow6 = sheet.createRow(8);
+            noteRow6.createCell(0).setCellValue("多个职位名称用逗号分隔，如：软件工程师,产品经理,UI设计师");
             
             // 自动调整列宽
             for (int i = 0; i < headers.length; i++) {

@@ -367,7 +367,7 @@ public class AllianceMemberServiceImpl extends BaseServiceImpl<AllianceMemberMap
                     member.setMemberName(getCellValue(row.getCell(2)));
                     String typeValue = getCellValue(row.getCell(3));
                     if (StringUtils.hasText(typeValue)) {
-                        member.setMemberType(AllianceMember.MemberType.valueOf(typeValue.toUpperCase()));
+                        member.setMemberType(AllianceMember.MemberType.valueOf(typeValue.trim()));
                     }
                     member.setDescription(getCellValue(row.getCell(6)));
                     member.setLogoUrl(getCellValue(row.getCell(7)));

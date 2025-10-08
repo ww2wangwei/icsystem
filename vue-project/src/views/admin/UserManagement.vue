@@ -301,11 +301,11 @@ const selectedUserIds = ref<number[]>([])
 
 // 用户类型选项
 const userTypeOptions = [
-  { label: '管理员', value: 'admin' },
+  // { label: '管理员', value: 'admin' },
   { label: '中国高校', value: 'china_university' },
   { label: '印尼高校', value: 'indonesia_university' },
   { label: '中国企业', value: 'china_company' },
-  { label: '学生', value: 'student' }
+  { label: '留学生', value: 'student' }
 ]
 
 // 状态选项

@@ -47,6 +47,8 @@
           <option value="finance">金融服务</option>
           <option value="trade">贸易物流</option>
           <option value="education">教育培训</option>
+          <option value="healthcare">医疗健康</option>
+          <option value="other">其他</option>
         </select>
         
         <!-- 企业性质筛选 -->
@@ -63,17 +65,16 @@
           <option value="other">其他</option>
         </select>
         
-        <!-- 业务需求筛选 -->
+        <!-- 入盟状态筛选 -->
         <select 
-          v-model="filters.businessNeeds"
+          v-model="filters.allianceStatus"
           @change="applyFilters"
           class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-300" 
-          aria-label="业务需求筛选"
+          aria-label="入盟状态筛选"
         >
-          <option value="">业务需求</option>
-          <option value="talent">人才招聘</option>
-          <option value="training">员工培训</option>
-          <option value="cooperation">校企合作</option>
+          <option value="">入盟状态</option>
+          <option value="joined">已入盟</option>
+          <option value="not_joined">未入盟</option>
         </select>
       </div>
     </section>
@@ -898,7 +899,7 @@ const total = ref(0)
 const filters = ref({
   industry: '',
   companyType: '',
-  businessNeeds: ''
+  allianceStatus: ''
 })
 
 // 企业数据
@@ -1053,21 +1054,23 @@ const closeQRModal = () => {
 }
 
 const getCompanyLogo = (company: Company) => {
-  // 如果有logoUrl，直接使用
-  if ((company as any).logoUrl && (company as any).logoUrl.trim()) {
-    let logoPath = (company as any).logoUrl
-    // 确保图片路径正确处理
-    if (logoPath && !logoPath.startsWith('http')) {
-      // 对于相对路径，确保以/开头
-      if (!logoPath.startsWith('/')) {
-        logoPath = '/' + logoPath
-      }
+  const raw = (company as any).logoUrl
+  if (raw && String(raw).trim()) {
+    let logoPath = String(raw).trim()
+    // 完整URL直接返回
+    if (logoPath.startsWith('http://') || logoPath.startsWith('https://')) {
+      return logoPath
     }
-    return logoPath
+    // 已带静态资源前缀或前端静态路径，直接返回，避免重复前缀
+    if (logoPath.startsWith('/api/files/') || logoPath.startsWith('/images/')) {
+      return logoPath
+    }
+    // 相对路径：去除多余前导斜杠后拼接后端静态前缀
+    logoPath = logoPath.replace(/^\/+/, '')
+    return `/api/files/${logoPath}`
   }
-  
-  // 如果没有logoUrl，使用默认logo
-  return '/images/logos/default-logo.png'
+  // 如果没有logoUrl，使用默认logo（SVG更清晰）
+  return '/images/logos/default-logo.svg'
 }
 
 const getCompanyInitials = (name: string) => {
@@ -1159,13 +1162,14 @@ const loadCompanies = async () => {
     name: searchQuery.value.trim() || undefined,
     companyNature: filters.value.companyType || undefined,
     industryType: filters.value.industry || undefined,
+    allianceStatus: filters.value.allianceStatus || undefined,
     maskSensitive: !canViewFullSensitiveData.value // 根据用户权限决定是否脱敏
   }
 
   const pageData = await companyApi.getCompanies(params)
   const records = pageData.records || []
   companies.value = records.map((item: any) => {
-    // Logo处理逻辑，参考中国高校实现
+    // Logo处理逻辑，使用正确的API文件访问路径
     let logoPath = ''
     if (item.logoUrl) {
       // 如果logoUrl存在
@@ -1173,8 +1177,8 @@ const loadCompanies = async () => {
         // 完整URL，直接使用
         logoPath = item.logoUrl
       } else {
-        // 相对路径，添加/前缀
-        logoPath = item.logoUrl.startsWith('/') ? item.logoUrl : `/${item.logoUrl}`
+        // 相对路径，使用/api/files/前缀访问后端上传的文件
+        logoPath = `/api/files/${item.logoUrl}`
       }
     } else {
       // 如果logoUrl为空，使用默认Logo
@@ -1213,7 +1217,7 @@ const loadCompanies = async () => {
       hiringNum: item.hiringNum || '',
       trainingNeeds: item.trainingNeeds ? (typeof item.trainingNeeds === 'string' ? item.trainingNeeds.split('\n').filter(Boolean) : []) : [],
       otherNeeds: item.otherNeeds ? (typeof item.otherNeeds === 'string' ? item.otherNeeds.split('\n').filter(Boolean) : []) : [],
-      logoUrl: logoPath // 使用处理后的logo路径
+      logoUrl: item.logoUrl || '' // 保留原始logoUrl，由getCompanyLogo统一处理
     }
   })
   total.value = pageData.total || 0
@@ -1438,10 +1442,8 @@ const getAllianceStatusText = (status: string) => {
     'joined': '已入盟',
     'not_joined': '未入盟',
     'not-joined': '未入盟',
-    'applying': '申请中',
     'JOINED': '已入盟',
-    'NOT_JOINED': '未入盟',
-    'APPLYING': '申请中'
+    'NOT_JOINED': '未入盟'
   }
   const result = statusMap[status] || status
   console.log('getAllianceStatusText 输出值:', result)

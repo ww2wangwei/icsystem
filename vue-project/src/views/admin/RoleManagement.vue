@@ -212,15 +212,78 @@ const updateRole = async () => {
 
 /**
  * 编辑角色
+ * 加载该角色的权限并回填到表单的权限多选中，解决编辑时未回填的问题。
+ * 若角色包含已禁用的权限，不在启用列表中，则补齐到可选项以便展示。
+ * @param role 要编辑的角色对象
  */
-const editRole = (role: Role) => {
-  editingRoleId.value = role.id
-  newRole.value = {
-    name: role.name,
-    description: role.description || '',
-    permissions: role.permissions ? role.permissions.map(p => p.id) : []
+const editRole = async (role: Role) => {
+  try {
+    editingRoleId.value = role.id
+
+    // 确保可用权限选项已加载
+    if (!availablePermissions.value || availablePermissions.value.length === 0) {
+      await loadPermissions()
+    }
+
+    let permissionIds: number[] = []
+
+    // 从接口获取角色权限（可能是权限对象数组或权限ID数组）
+    const resp: any = await roleApi.getRolePermissions(role.id)
+    if (Array.isArray(resp)) {
+      if (resp.length > 0 && typeof resp[0] === 'number') {
+        permissionIds = resp as number[]
+      } else {
+        permissionIds = (resp as any[])
+          .map(p => (typeof p === 'number' ? p : p?.id))
+          .filter(id => typeof id === 'number') as number[]
+      }
+    } else if (resp && Array.isArray(resp.data)) {
+      const arr = resp.data
+      if (arr.length > 0 && typeof arr[0] === 'number') {
+        permissionIds = arr as number[]
+      } else {
+        permissionIds = arr
+          .map((p: any) => (typeof p === 'number' ? p : p?.id))
+          .filter((id: any) => typeof id === 'number') as number[]
+      }
+    }
+
+    // 回退：若角色对象本身已包含权限数组
+    if (permissionIds.length === 0 && Array.isArray((role as any).permissions)) {
+      permissionIds = (role as any).permissions
+        .map((p: any) => (typeof p === 'number' ? p : p?.id))
+        .filter((id: any) => typeof id === 'number') as number[]
+    }
+
+    // 补齐：如果有权限ID不在可用列表中（可能为禁用状态），尝试按ID加载并追加到选项
+    const missingIds = permissionIds.filter(id => !availablePermissions.value.some(p => p.id === id))
+    if (missingIds.length > 0) {
+      try {
+        const fetched = await Promise.all(missingIds.map(id => permissionApi.getPermissionById(id)))
+        const mapped = fetched.map(mapPermissionFromBackend)
+        // 仅在不存在时追加
+        mapped.forEach(perm => {
+          if (!availablePermissions.value.some(p => p.id === perm.id)) {
+            availablePermissions.value.push(perm)
+          }
+        })
+      } catch (e) {
+        console.warn('补齐禁用权限选项失败:', e)
+      }
+    }
+
+    newRole.value = {
+      name: role.name,
+      description: role.description || '',
+      permissions: permissionIds
+    }
+
+    showAddRoleModal.value = true
+  } catch (error: unknown) {
+    console.error('编辑角色初始化失败:', error)
+    const errorMessage = error instanceof Error ? error.message : '网络错误'
+    ElMessage.error('编辑角色初始化失败: ' + errorMessage)
   }
-  showAddRoleModal.value = true
 }
 
 /**
@@ -311,6 +374,29 @@ const loadRoles = async () => {
 }
 
 /**
+ * 将后端权限对象映射为前端Permission类型
+ * @param raw 后端返回的权限对象
+ * @returns 前端使用的权限对象
+ */
+const mapPermissionFromBackend = (raw: any): Permission => {
+  const path = raw.path ?? raw.apiUrl ?? raw.menuUrl ?? raw.componentPath ?? raw.resourceUrl ?? null
+  const method = raw.method ?? raw.httpMethod ?? null
+  const name = raw.name ?? raw.permissionName ?? ''
+  const code = raw.code ?? raw.permissionCode ?? ''
+  const type = raw.type ?? raw.permissionType ?? null
+  const status = raw.status ?? raw.isActive ?? null
+  return {
+    id: raw.id,
+    name,
+    code,
+    type,
+    path,
+    method,
+    status
+  } as Permission
+}
+
+/**
  * 加载权限列表
  */
 const loadPermissions = async () => {
@@ -320,8 +406,11 @@ const loadPermissions = async () => {
     console.log('权限API响应:', response)
     
     if (response && Array.isArray(response)) {
-      availablePermissions.value = response
+      availablePermissions.value = response.map(mapPermissionFromBackend)
       console.log('权限列表加载成功:', availablePermissions.value.length, '个权限')
+    } else if (response && Array.isArray((response as any).data)) {
+      availablePermissions.value = (response as any).data.map(mapPermissionFromBackend)
+      console.log('权限列表加载成功(data包裹):', availablePermissions.value.length, '个权限')
     } else if (response === null || response === undefined) {
       console.warn('权限API响应为空:', response)
       availablePermissions.value = []

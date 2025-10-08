@@ -22,10 +22,19 @@ export default {
   },
 
   /**
-   * 获取产教联盟统计信息
+   * 获取首页统计信息
+   * @returns 首页统计数据
    */
   getAllianceStats(): Promise<any> {
     return request.get('/statistics/overview')
+  },
+
+  /**
+   * 获取产教联盟成员统计信息（公开接口，无需认证）
+   * @returns 联盟成员统计数据
+   */
+  getAllianceMemberStats(): Promise<any> {
+    return request.get('/alliance-members/public/statistics')
   },
 
   /**

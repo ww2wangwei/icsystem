@@ -27,7 +27,6 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/api/user")
-@PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN')")
 public class UserController {
 
     @Autowired
@@ -43,6 +42,7 @@ public class UserController {
      * @return 分页结果
      */
     @GetMapping("/page")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN')")
     public R<Page<User>> getUserPage(
             @RequestParam(defaultValue = "1") Long current,
             @RequestParam(defaultValue = "10") Long size,

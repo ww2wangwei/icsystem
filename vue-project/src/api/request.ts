@@ -167,19 +167,30 @@ service.interceptors.request.use(
              (url.startsWith('/companies/') && url.includes('/my-'))
     })()
 
+    // 判断是否是管理员的用户管理请求（区分于普通用户的个人资料请求）
+    const isAdminUserManagementRequest = (() => {
+      const url = config.url || ''
+      return url === '/user/page' || url.startsWith('/user/page?') || 
+             url.match(/^\/user\/\d+$/) || // /user/{id} 格式
+             url.match(/^\/user\/\d+\//) || // /user/{id}/... 格式
+             url.startsWith('/user/batch') || // 批量操作
+             url.startsWith('/user/reset-password') // 重置密码
+    })()
+
+    const currentPath = window.location.pathname;
     const isAdminRequest = !isFrontendPublicRequest && !isFrontendPublicNewsRequest && !isStudentProfileRequest && !isUserProfileRequest && !isConsultationRequest && !isFrontendSchoolRequest && !isFrontendCompanyRequest && (
                           config.url?.startsWith('/admin') || 
                           config.url?.startsWith('/role') ||
                           config.url?.startsWith('/permission-management') ||
-                          (config.url?.startsWith('/schools') && !isFrontendSchoolRequest) ||
-                          (config.url?.startsWith('/companies') && !isFrontendCompanyRequest) ||
+                          (config.url?.startsWith('/schools') && currentPath.startsWith('/admin')) ||
+                          (config.url?.startsWith('/companies') && currentPath.startsWith('/admin')) ||
                           config.url?.startsWith('/students') ||
                           config.url?.startsWith('/news') ||
                           config.url?.startsWith('/alliances') ||
                           config.url?.startsWith('/alliance-') ||
                           config.url?.startsWith('/system') ||
-                          config.url?.startsWith('/statistics') ||
-                          config.url?.startsWith('/user') // 添加/user接口到管理员请求中
+                          isAdminUserManagementRequest ||  // 只有管理员的用户管理请求使用管理员token
+                          (config.url?.startsWith('/statistics') && config.url !== '/statistics/overview')
                           );
     
     // 获取对应的token
@@ -320,15 +331,27 @@ service.interceptors.response.use(
         // 前台公开请求：只有企业数据的GET请求且maskSensitive=true时才是公开的，以及前台学校创建请求
         const isFrontendPublicRequest = isFrontendPublicCompaniesGet || isFrontendSchoolCreateRequest;
         
-        const isAdminRequest = !isFrontendPublicRequest && !isFrontendPublicNewsRequest && !isStudentProfileRequest && !isUserProfileRequest && (
-                              response.config.url?.startsWith('/admin') ||
+        // 判断是否是管理员的用户管理请求（区分于普通用户的个人资料请求）
+        const isAdminUserManagementRequest = (() => {
+          const url = response.config.url || ''
+          return url === '/user/page' || url.startsWith('/user/page?') || 
+                 url.match(/^\/user\/\d+$/) || // /user/{id} 格式
+                 url.match(/^\/user\/\d+\//) || // /user/{id}/... 格式
+                 url.startsWith('/user/batch') || // 批量操作
+                 url.startsWith('/user/reset-password') // 重置密码
+        })()
+
+        const currentPath = window.location.pathname;
+        const isAdminRequest = !isFrontendPublicRequest && !isFrontendPublicNewsRequest && !isStudentProfileRequest && !isUserProfileRequest && (response.config.url?.startsWith('/admin') ||
                               response.config.url?.startsWith('/role') ||
-                              response.config.url?.startsWith('/schools') ||
-                              response.config.url?.startsWith('/companies') ||
+                              (response.config.url?.startsWith('/schools') && currentPath.startsWith('/admin')) ||
+                              (response.config.url?.startsWith('/companies') && currentPath.startsWith('/admin')) ||
                               response.config.url?.startsWith('/students') ||
                               response.config.url?.startsWith('/news') ||
                               response.config.url?.startsWith('/alliances') ||
-                              response.config.url?.startsWith('/alliance-')
+                              response.config.url?.startsWith('/alliance-') ||
+                              isAdminUserManagementRequest ||
+                              (response.config.url?.startsWith('/statistics') && response.config.url !== '/statistics/overview')
                               );
         if (isAdminRequest) {
           const adminAuthStore = useAdminAuthStore();
@@ -348,7 +371,9 @@ service.interceptors.response.use(
     const needFullResponse = response.config.url?.includes('/students/my-profile') || 
                              response.config.url?.includes('/students/upload-resume') ||
                              response.config.url?.includes('/auth/info') ||
-                             (response.config.url?.includes('/admin/profile') && response.config.method?.toLowerCase() === 'put');
+                             response.config.url?.includes('/statistics/overview') ||
+                             (response.config.url?.includes('/admin/profile') && response.config.method?.toLowerCase() === 'put') ||
+                             response.config.url?.includes('/admin/profile/change-password');
     
     if (needFullResponse) {
       return response.data; // 返回完整的后端响应对象（包含code、message、data）
@@ -436,15 +461,27 @@ service.interceptors.response.use(
           // 前台公开请求：只有企业数据的GET请求且maskSensitive=true时才是公开的，以及前台学校创建请求
           const isFrontendPublicRequest = isFrontendPublicCompaniesGet || isFrontendSchoolCreateRequest;
           
+          // 判断是否是管理员的用户管理请求（区分于普通用户的个人资料请求）
+          const isAdminUserManagementRequest = (() => {
+            const url = error.config?.url || ''
+            return url === '/user/page' || url.startsWith('/user/page?') || 
+                   url.match(/^\/user\/\d+$/) || // /user/{id} 格式
+                   url.match(/^\/user\/\d+\//) || // /user/{id}/... 格式
+                   url.startsWith('/user/batch') || // 批量操作
+                   url.startsWith('/user/reset-password') // 重置密码
+          })()
+
+          const currentPath = window.location.pathname;
           const isAdminRequest = !isFrontendPublicRequest && !isStudentProfileRequest && !isUserProfileRequest && (
                             error.config?.url?.startsWith('/admin') || 
                             error.config?.url?.startsWith('/role') ||
-                            error.config?.url?.startsWith('/schools') ||
-                            error.config?.url?.startsWith('/companies') ||
+                            (error.config?.url?.startsWith('/schools') && currentPath.startsWith('/admin')) ||
+                            (error.config?.url?.startsWith('/companies') && currentPath.startsWith('/admin')) ||
                             error.config?.url?.startsWith('/students') ||
                             error.config?.url?.startsWith('/news') ||
                             error.config?.url?.startsWith('/alliances') ||
                             error.config?.url?.startsWith('/alliance-') ||
+                            isAdminUserManagementRequest ||
                             error.config?.url?.startsWith('/system')
                             );
           

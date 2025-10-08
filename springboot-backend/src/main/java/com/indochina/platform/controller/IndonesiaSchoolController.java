@@ -37,6 +37,29 @@ public class IndonesiaSchoolController {
     private final SensitiveDataAccessLogService sensitiveDataAccessLogService;
     private final DataDesensitizationUtils dataDesensitizationUtils;
 
+    /**
+     * 获取所有印尼高校列表
+     */
+    @GetMapping
+    public R<List<IndonesiaSchool>> getAllSchools(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String schoolNature,
+            @RequestParam(required = false) String cooperationNeeds,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String allianceStatus,
+            @RequestParam(required = false, defaultValue = "false") Boolean ownerOnly,
+            @RequestParam(required = false, defaultValue = "true") Boolean maskSensitive) {
+        
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        
+        List<IndonesiaSchool> result = indonesiaSchoolService.getAllSchools(
+            name, schoolNature, cooperationNeeds, location, allianceStatus,
+            ownerOnly, currentUserId, maskSensitive
+        );
+        
+        return R.success(result);
+    }
+
     @GetMapping("/page")
     public R<IPage<IndonesiaSchool>> getSchoolPage(
             @RequestParam(defaultValue = "1") Long current,
@@ -101,9 +124,15 @@ public class IndonesiaSchoolController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public R<Void> createSchool(@Valid @RequestBody IndonesiaSchool school) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
+        
+        // 添加调试日志，查看接收到的数据
+        log.info("接收到创建印尼高校请求，用户ID：{}，高校名称：{}", currentUserId, school.getName());
+        log.info("Logo URL: {}", school.getLogoUrl());
+        log.info("Photos: {}", school.getPhotos());
+        log.info("完整学校数据: {}", school);
         
         boolean success = indonesiaSchoolService.createSchool(school, currentUserId);
         
@@ -117,9 +146,19 @@ public class IndonesiaSchoolController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> updateSchool(@PathVariable Long id, @Valid @RequestBody IndonesiaSchool school) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
+        
+        // 添加调试日志：查看收到的更新数据
+        log.info("接收到更新印尼高校请求，用户ID：{}，高校ID：{}", currentUserId, id);
+        log.info("高校名称: {}", school.getName());
+        log.info("Logo URL: {}", school.getLogoUrl());
+        log.info("Photos: {}", school.getPhotos());
+        log.info("Website: {}", school.getWebsite());
+        log.info("SchoolNature: {}", school.getSchoolNature());
+        log.info("CooperationNeeds: {}", school.getCooperationNeeds());
+        log.info("完整学校数据: {}", school);
         
         school.setId(id);
         boolean success = indonesiaSchoolService.updateSchool(school, currentUserId);
@@ -134,7 +173,7 @@ public class IndonesiaSchoolController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> deleteSchool(@PathVariable Long id) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         
@@ -166,7 +205,7 @@ public class IndonesiaSchoolController {
     }
 
     @PutMapping("/{id}/transfer")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @indonesiaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> transferOwnership(
             @PathVariable Long id,
             @RequestParam Long newOwnerId) {

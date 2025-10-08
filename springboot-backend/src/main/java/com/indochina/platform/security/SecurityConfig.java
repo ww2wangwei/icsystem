@@ -102,8 +102,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/statistics/**").permitAll()
                 // 允许所有人访问联盟项目公开GET接口
                 .requestMatchers(HttpMethod.GET, "/api/alliance-projects/**").permitAll()
-                // 联盟成员管理接口需要认证
+                // 联盟成员管理接口需要认证（具体路径必须在通用路径之前）
                 .requestMatchers(HttpMethod.GET, "/api/alliance-members/page").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/alliance-members/export").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/alliance-members/template").authenticated()
                 // 允许所有人访问联盟成员其他公开GET接口
                 .requestMatchers(HttpMethod.GET, "/api/alliance-members/**").permitAll()
                 // 允许所有人访问新闻公开GET接口（查询、详情）
@@ -129,8 +131,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/ws/**").permitAll()
                 // 允许所有人访问Swagger文档
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                // 允许所有人访问静态资源
+                // 允许所有人访问静态资源和文件访问接口
                 .requestMatchers("/favicon.ico", "/static/**", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
                 // 允许所有人访问健康检查接口
                 .requestMatchers("/actuator/**").permitAll()
                 // 其他所有请求需要认证

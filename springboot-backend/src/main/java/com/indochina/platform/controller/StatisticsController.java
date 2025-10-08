@@ -55,7 +55,7 @@ public class StatisticsController {
 
     /**
      * 获取公开统计概览数据（小程序首页使用）
-     * 数据来源：alliance_member表中不同成员类型的统计
+     * 数据来源：分别统计indonesia_school、company、china_school、student四张表的数据
      * @return 统计数据
      */
     @GetMapping("/overview")
@@ -63,46 +63,45 @@ public class StatisticsController {
         try {
             Map<String, Object> stats = new HashMap<>();
             
-            // 从alliance_member表获取联盟成员统计数据
-            Object memberStats = allianceMemberService.getStatistics(null, null, false);
+            // 分别统计各表的数据量
             
-            if (memberStats instanceof Map) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> memberStatsMap = (Map<String, Object>) memberStats;
-                
-                // 获取类型统计数据
-                @SuppressWarnings("unchecked")
-                Map<String, Long> typeStats = (Map<String, Long>) memberStatsMap.get("typeStats");
-                
-                if (typeStats != null) {
-                    // 映射到前端期望的字段名
-                    stats.put("chinaUniversities", typeStats.getOrDefault("china_university", 0L));
-                    stats.put("indoUniversities", typeStats.getOrDefault("indonesia_university", 0L));
-                    stats.put("chinaCompanies", typeStats.getOrDefault("china_company", 0L));
-                } else {
-                    // 如果没有统计数据，返回默认值
-                    stats.put("chinaUniversities", 0L);
-                    stats.put("indoUniversities", 0L);
-                    stats.put("chinaCompanies", 0L);
-                }
-            } else {
-                // 如果获取统计数据失败，返回默认值
-                stats.put("chinaUniversities", 0L);
+            // 1. 印尼院校数量 - 从indonesia_school表统计
+            try {
+                Map<String, Object> indonesiaSchoolStats = (Map<String, Object>) indonesiaSchoolService.getStatistics(null, false);
+                Long indoSchoolCount = (Long) indonesiaSchoolStats.get("total");
+                stats.put("indoUniversities", indoSchoolCount != null ? indoSchoolCount : 0L);
+            } catch (Exception e) {
                 stats.put("indoUniversities", 0L);
+            }
+            
+            // 2. 印尼中资企业数量 - 从company表统计
+            try {
+                Map<String, Object> companyStats = (Map<String, Object>) companyService.getStatistics(null, false);
+                Long companyCount = (Long) companyStats.get("totalCount");
+                stats.put("chinaCompanies", companyCount != null ? companyCount : 0L);
+            } catch (Exception e) {
                 stats.put("chinaCompanies", 0L);
             }
             
-            // 获取留学生统计数据（保持原有逻辑）
+            // 3. 中国高校数量 - 从china_school表统计
+            try {
+                Map<String, Object> chinaSchoolStats = (Map<String, Object>) chinaSchoolService.getStatistics(null, false);
+                Long chinaSchoolCount = (Long) chinaSchoolStats.get("total");
+                stats.put("chinaUniversities", chinaSchoolCount != null ? chinaSchoolCount : 0L);
+            } catch (Exception e) {
+                stats.put("chinaUniversities", 0L);
+            }
+            
+            // 4. 留学生数量 - 从student表统计
             try {
                 Map<String, Object> studentStats = studentService.getStatistics(null, false);
-                stats.put("students", ((Long) studentStats.get("totalCount")).intValue());
+                Long studentCount = (Long) studentStats.get("totalCount");
+                stats.put("students", studentCount != null ? studentCount.intValue() : 0);
             } catch (Exception e) {
-                // 如果获取留学生统计失败，设置默认值
                 stats.put("students", 0);
             }
             
             return R.success(stats);
-            
         } catch (Exception e) {
             return R.failed("获取统计数据失败: " + e.getMessage());
         }

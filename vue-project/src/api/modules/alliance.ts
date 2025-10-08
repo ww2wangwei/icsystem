@@ -146,11 +146,12 @@ export default {
   },
 
   /**
-   * 导出联盟成员数据
+   * 导出联盟成员数据到Excel
+   * @param params 查询参数
    * @returns Excel文件流
    */
-  exportMembers(): Promise<any> {
-    return request.get('/alliance-members/export', {}, {
+  exportMembers(params?: any): Promise<any> {
+    return request.get('/alliance-members/export', params || {}, {
       responseType: 'blob'
     });
   },
@@ -176,5 +177,18 @@ export default {
         'Content-Type': 'multipart/form-data'
       }
     });
+  },
+
+  /**
+   * 获取联盟成员统计信息
+   * @param allianceId 联盟ID
+   * @param ownerOnly 是否只查看自己的数据
+   * @returns 统计信息
+   */
+  getAllianceMemberStatistics(allianceId?: string, ownerOnly?: boolean): Promise<any> {
+    const params: any = {};
+    if (allianceId) params.allianceId = allianceId;
+    if (ownerOnly !== undefined) params.ownerOnly = ownerOnly;
+    return request.get('/alliance-members/statistics', params);
   }
 };

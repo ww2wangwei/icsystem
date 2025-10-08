@@ -30,6 +30,23 @@ public interface IndonesiaSchoolService extends BaseService<IndonesiaSchool> {
                                         Boolean ownerOnly, Long currentUserId, Boolean maskSensitive);
 
     /**
+     * 获取所有印尼高校列表
+     * 
+     * @param name 学校名称（模糊查询）
+     * @param schoolNature 学校性质
+     * @param cooperationNeeds 合作需求
+     * @param location 地理位置
+     * @param allianceStatus 入盟状态
+     * @param ownerOnly 是否只查询自己拥有的数据
+     * @param currentUserId 当前用户ID
+     * @param maskSensitive 是否脱敏敏感信息
+     * @return 高校列表
+     */
+    List<IndonesiaSchool> getAllSchools(String name, String schoolNature, String cooperationNeeds, 
+                                       String location, String allianceStatus, Boolean ownerOnly, 
+                                       Long currentUserId, Boolean maskSensitive);
+
+    /**
      * 根据ID获取高校详情
      * 
      * @param id 高校ID

@@ -349,10 +349,11 @@
                       :on-success="handleLogoSuccess"
                       :before-upload="beforeLogoUpload"
                       action="#"
-                      :auto-upload="false"
+                      :auto-upload="true"
+                      :data="{ directory: 'school-logos' }"
                       :http-request="handleCustomUpload"
                     >
-                      <img v-if="formData.logoUrl" :src="formData.logoUrl" class="logo" />
+                      <img v-if="formData.logoUrl" :src="normalizeFileUrl(formData.logoUrl)" class="logo" />
                       <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
                     </el-upload>
                   </el-form-item>
@@ -364,9 +365,13 @@
                       list-type="picture-card"
                       :on-preview="handlePictureCardPreview"
                       :on-remove="handleRemove"
+                      :on-success="handlePhotoSuccess"
+                      :before-upload="beforePhotoUpload"
                       action="#"
-                      :auto-upload="false"
+                      :auto-upload="true"
+                      :data="{ directory: 'school-photos' }"
                       :http-request="handleCustomUpload"
+                      accept=".jpg,.jpeg,.png"
                     >
                       <el-icon><Plus /></el-icon>
                     </el-upload>
@@ -467,9 +472,11 @@
                       :on-success="handleLogoSuccess"
                       :before-upload="beforeLogoUpload"
                       :http-request="handleCustomUpload"
+                      :auto-upload="true"
+                      :data="{ directory: 'school-logos' }"
                       accept=".jpg,.jpeg,.png"
                     >
-                      <img v-if="formData.logoUrl" :src="formData.logoUrl" class="logo" />
+                      <img v-if="formData.logoUrl" :src="normalizeFileUrl(formData.logoUrl)" class="logo" />
                       <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
                     </el-upload>
                     <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
@@ -632,9 +639,11 @@
                     :on-success="handleLogoSuccess"
                     :before-upload="beforeLogoUpload"
                     :http-request="handleCustomUpload"
+                    :auto-upload="true"
+                    :data="{ directory: 'company-logos' }"
                     accept=".jpg,.jpeg,.png"
                   >
-                    <img v-if="formData.logoUrl" :src="formData.logoUrl" class="logo" />
+                    <img v-if="formData.logoUrl" :src="normalizeFileUrl(formData.logoUrl)" class="logo" />
                     <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
                   </el-upload>
                   <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
@@ -814,6 +823,7 @@ import { chinaSchoolApi, indonesiaSchoolApi } from '@/api/modules/school'
 import { companyApi } from '@/api/modules/company'
 import { getProvinceOptions, getCitiesByProvince } from '@/utils/cityData'
 import { useAuthStore } from '@/stores/auth'
+import request from '@/api/request'
 
 const props = defineProps({
   modelValue: {
@@ -962,10 +972,21 @@ watch(() => props.data, (newData) => {
     console.log('📍 表单联系地址字段:', formData.value.contactAddress)
     console.log('🔧 强制赋值后的contactAddress:', formData.value.contactAddress)
     
+    // 印尼高校字段回填映射，确保编辑态表单能正确显示并以字符串提交
+    if (props.userType === 'indonesia_university') {
+      formData.value.departments = formData.value.departmentIntroduction || formData.value.departments || ''
+      formData.value.majors = formData.value.majorPrograms || formData.value.majors || ''
+      formData.value.cooperationMajors = formData.value.cooperationPrograms || formData.value.cooperationMajors || ''
+      // 保持 location 与 city 的区分：location 为后端字段，city 为中国高校使用
+      formData.value.location = formData.value.location || ''
+    }
+
     // 如果有省份数据，初始化城市选项
     if (formData.value.province) {
       currentCityOptions.value = getCitiesByProvince(formData.value.province)
     }
+    // 初始同步学校照片展示列表（延迟到当前调用栈结束，避免函数/变量未初始化）
+    setTimeout(() => syncPhotosListFromFormData(), 0)
   } else {
     // 添加模式下初始化空表单
     if (props.type === 'company') {
@@ -1170,6 +1191,83 @@ const switchToEdit = () => {
   emit('update:mode', 'edit')
 }
 
+/**
+ * 将对象中的空字符串标准化为 null，避免后端校验或NPE导致 500。
+ * 仅处理一层属性，保持结构不变。
+ * @param {Record<string, any>} obj 待处理对象
+ * @returns {Record<string, any>} 新对象，空字符串已转换为 null
+ */
+const sanitizeForBackend = (obj) => {
+  const cloned = { ...obj }
+  Object.keys(cloned).forEach((k) => {
+    const v = cloned[k]
+    if (typeof v === 'string' && v.trim() === '') {
+      cloned[k] = null
+    }
+  })
+  return cloned
+}
+
+/**
+ * 将文件URL标准化为相对路径：
+ * - 若以 /api/files/ 前缀，去掉前缀返回相对路径
+ * - 若为 http(s) 绝对URL，原样返回（可能是外部资源）
+ * - 其他情况直接返回原值
+ * @param {string} url 文件URL或相对路径
+ * @returns {string} 相对路径或原始URL
+ */
+const toRelativeFilePath = (url) => {
+  if (!url) return ''
+  const s = String(url).trim()
+  if (s.startsWith('/api/files/')) return s.replace('/api/files/', '')
+  return s
+}
+
+/**
+ * 将照片列表标准化为仅包含相对路径或保留外部绝对URL。
+ * @param {string[]} list 照片URL列表
+ * @returns {string[]} 处理后的列表
+ */
+const toRelativePhotoList = (list) => {
+  if (!Array.isArray(list)) return []
+  return list.map((u) => {
+    const s = String(u || '').trim()
+    if (!s) return ''
+    if (s.startsWith('http://') || s.startsWith('https://')) return s
+    if (s.startsWith('/api/files/')) return s.replace('/api/files/', '')
+    return s
+  }).filter(Boolean)
+}
+
+/**
+ * 规范化网站地址，去除包裹的引号/反引号并自动补全协议。
+ * - 输入为空或仅空白时返回 null（让后端通过校验）
+ * - 去除两端的 ' " ` 与空白字符
+ * - 若以 http(s) 开头则原样返回
+ * - 若缺少协议但形似域名，则自动加上 http:// 前缀
+ * @param {string | null | undefined} raw 原始网站地址
+ * @returns {string | null} 规范化后的网站地址（或 null）
+ */
+const normalizeWebsiteForBackend = (raw) => {
+  if (!raw) return null
+  let s = String(raw).trim()
+  // 去除包裹的引号与反引号
+  s = s.replace(/^['"`]+|['"`]+$/g, '').trim()
+  if (!s) return null
+  // 已包含协议
+  if (s.startsWith('http://') || s.startsWith('https://')) return s
+  // 形似域名或路径，自动补全 http://
+  const domainLike = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}([/:].*)?$/.test(s)
+  return domainLike ? `http://${s}` : null
+}
+
+/**
+ * 保存表单数据到后端（学校或企业）。
+ * - 中国高校：按后端 ChinaSchoolData 字段构造 schoolData 并调用 chinaSchoolApi。
+ * - 印尼高校：按后端 IndonesiaSchoolData 字段构造 schoolData 并调用 indonesiaSchoolApi。
+ * - 企业：按后端字段统一映射构造 companyData 并调用 companyApi。
+ * @returns {Promise<void>} 无返回值；成功后会触发 saved 事件并关闭弹窗。
+ */
 // 保存数据
 const handleSave = async () => {
   if (!formRef.value) return
@@ -1185,24 +1283,82 @@ const handleSave = async () => {
     
     let response
     if (props.type === 'school') {
-      const schoolApi = props.userType === 'china_university' ? chinaSchoolApi : indonesiaSchoolApi
-      if (formData.value.id) {
-        response = await schoolApi.updateSchool(formData.value.id, formData.value)
-      } else {
-        // 判断是否是前台用户，如果是则使用前台专用接口
-        const userType = authStore.user?.userType
-        console.log('Debug: authStore.user:', authStore.user)
-        console.log('Debug: userType:', userType)
-        console.log('Debug: props.userType:', props.userType)
-        
-        if (userType === 'china_university' && props.userType === 'china_university') {
-          console.log('使用前台专用接口 createSchoolForFrontend')
-          console.log('发送的数据:', formData.value)
-          response = await schoolApi.createSchoolForFrontend(formData.value)
+      if (props.userType === 'china_university') {
+        // 中国高校数据字段映射（统一使用后端实体类字段名）
+        const schoolData = {
+          id: formData.value.id,
+          name: formData.value.name,
+          englishName: formData.value.englishName || formData.value.english_name,
+          level: formData.value.level,
+          type: formData.value.type,
+          description: formData.value.description,
+          logoUrl: toRelativeFilePath(formData.value.logoUrl || formData.value.logo_url),
+          website: normalizeWebsiteForBackend(formData.value.website),
+          province: formData.value.province,
+          city: formData.value.city,
+          address: formData.value.address,
+          contactName: formData.value.contactName,
+          contactPosition: formData.value.contactPosition,
+          contactPhone: formData.value.contactPhone,
+          contactEmail: formData.value.contactEmail,
+          contactAddress: formData.value.contactAddress,
+          allianceStatus: formData.value.allianceStatus,
+          cooperationProjects: formData.value.cooperationProjects,
+          jointTrainingNeeds: formData.value.jointTrainingNeeds,
+          overseasNeeds: formData.value.overseasNeeds,
+          ownerUserId: formData.value.ownerUserId
+        }
+        if (formData.value.id) {
+          console.log('更新中国高校，发送的数据:', schoolData)
+          response = await chinaSchoolApi.updateSchool(formData.value.id, sanitizeForBackend(schoolData))
         } else {
-          console.log('使用管理员接口 createSchool')
-          console.log('发送的数据:', formData.value)
-          response = await schoolApi.createSchool(formData.value)
+          // 判断是否是前台用户，如果是则使用前台专用接口
+          const userType = authStore.user?.userType
+          console.log('Debug: authStore.user:', authStore.user)
+          console.log('Debug: userType:', userType)
+          console.log('Debug: props.userType:', props.userType)
+          if (userType === 'china_university' && props.userType === 'china_university') {
+            console.log('使用前台专用接口 createSchoolForFrontend')
+            console.log('发送的数据:', schoolData)
+            response = await chinaSchoolApi.createSchoolForFrontend(sanitizeForBackend(schoolData))
+          } else {
+            console.log('使用管理员接口 createSchool')
+            console.log('发送的数据:', schoolData)
+            response = await chinaSchoolApi.createSchool(sanitizeForBackend(schoolData))
+          }
+        }
+      } else {
+        // 印尼高校数据字段映射（统一使用后端实体类字段名）
+        const schoolData = {
+          id: formData.value.id,
+          name: formData.value.name,
+          englishName: formData.value.englishName,
+          description: formData.value.description,
+          logoUrl: toRelativeFilePath(formData.value.logoUrl || formData.value.logo_url),
+          photos: toRelativePhotoList(formData.value.schoolPhotos),
+          website: normalizeWebsiteForBackend(formData.value.website),
+          schoolNature: formData.value.schoolNature,
+          cooperationNeeds: formData.value.cooperationNeeds,
+          cooperationNeedsDetail: formData.value.cooperationNeedsDetail,
+          location: formData.value.location,
+          departmentIntroduction: formData.value.departments,
+          majorPrograms: formData.value.majors,
+          cooperationPrograms: formData.value.cooperationMajors,
+          address: formData.value.address,
+          contactName: formData.value.contactName,
+          contactPosition: formData.value.contactPosition,
+          contactPhone: formData.value.contactPhone,
+          contactEmail: formData.value.contactEmail,
+          contactAddress: formData.value.contactAddress,
+          allianceStatus: formData.value.allianceStatus,
+          ownerUserId: formData.value.ownerUserId
+        }
+        if (formData.value.id) {
+          console.log('更新印尼高校，发送的数据:', schoolData)
+          response = await indonesiaSchoolApi.updateSchool(formData.value.id, sanitizeForBackend(schoolData))
+        } else {
+          console.log('创建印尼高校，发送的数据:', schoolData)
+          response = await indonesiaSchoolApi.createSchool(sanitizeForBackend(schoolData))
         }
       }
     } else {
@@ -1212,8 +1368,8 @@ const handleSave = async () => {
         name: formData.value.name,
         englishName: formData.value.english_name || formData.value.englishName,
         description: formData.value.description,
-        logoUrl: formData.value.logo_url || formData.value.logoUrl,
-        website: formData.value.website,
+        logoUrl: toRelativeFilePath(formData.value.logo_url || formData.value.logoUrl),
+        website: normalizeWebsiteForBackend(formData.value.website),
         companyNature: formData.value.company_nature || formData.value.companyNature,
         industryType: formData.value.industry_type || formData.value.industryType,
         city: formData.value.city,
@@ -1238,7 +1394,7 @@ const handleSave = async () => {
       }
       
       if (formData.value.id) {
-        response = await companyApi.updateCompany(formData.value.id, companyData)
+        response = await companyApi.updateCompany(formData.value.id, sanitizeForBackend(companyData))
       } else {
         // 判断是否是前台中资企业用户，如果是则使用前台专用接口
         const userType = authStore.user?.userType
@@ -1248,11 +1404,11 @@ const handleSave = async () => {
         if (userType === 'china_company') {
           console.log('使用前台专用接口 createCompanyForFrontend')
           console.log('发送的数据:', companyData)
-          response = await companyApi.createCompanyForFrontend(companyData)
+          response = await companyApi.createCompanyForFrontend(sanitizeForBackend(companyData))
         } else {
           console.log('使用管理员接口 createCompany')
           console.log('发送的数据:', companyData)
-          response = await companyApi.createCompany(companyData)
+          response = await companyApi.createCompany(sanitizeForBackend(companyData))
         }
       }
     }
@@ -1261,27 +1417,144 @@ const handleSave = async () => {
     emit('saved', response?.data || response)
     handleClose()
   } catch (error) {
-    console.error('保存失败:', error)
-    ElMessage.error('保存失败，请重试')
+    // 优先打印后端返回体，便于快速定位 500 具体原因
+    const errData = (error && error.response && error.response.data) ? error.response.data : null
+    console.error('保存失败:', errData || error)
+    const backendMsg = errData && (errData.message || errData.error)
+      ? (errData.message || errData.error)
+      : (error && error.message ? error.message : '')
+    ElMessage.error(backendMsg ? `保存失败：${backendMsg}` : '保存失败，请重试')
   } finally {
     saving.value = false
   }
 }
 
-// 图片上传相关方法
-const handleLogoSuccess = (response, file) => {
-  // 如果之前有blob URL，先清理
-  if (formData.value.logoUrl && formData.value.logoUrl.startsWith('blob:')) {
-    URL.revokeObjectURL(formData.value.logoUrl)
-  }
-  formData.value.logoUrl = URL.createObjectURL(file.raw)
+/**
+ * 规范化文件URL：将相对路径转换为 /api/files/<path>；保持 http(s) 与 blob 原样。
+ * @param {string} raw 原始路径或URL
+ * @returns {string} 可用于 img/src 的可访问URL
+ */
+const normalizeFileUrl = (raw) => {
+  if (!raw) return ''
+  const s = String(raw).trim()
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/api/files/')) return s
+  if (s.startsWith('blob:')) return s
+  return `/api/files/${s}`
 }
 
+// 学校照片文件列表（用于 ElUpload 展示）
+const photosList = ref([])
+
+/**
+ * 从表单的 schoolPhotos（相对路径或绝对URL）同步生成展示用 photosList。
+ * @returns {void}
+ */
+const syncPhotosListFromFormData = () => {
+  const arr = Array.isArray(formData.value.schoolPhotos) ? formData.value.schoolPhotos : []
+  photosList.value = arr.filter(Boolean).map((p, idx) => ({
+    uid: `${Date.now()}_${idx}`,
+    name: `photo_${idx + 1}`,
+    status: 'done',
+    url: normalizeFileUrl(p)
+  }))
+}
+
+watch(() => formData.value.schoolPhotos, () => {
+  syncPhotosListFromFormData()
+}, { deep: true })
+
+/**
+ * 预览图片：在新窗口打开上传文件的预览地址。
+ * @param {{ url?: string }} file 上传文件对象，需包含 url 字段
+ * @returns {void}
+ */
+const handlePictureCardPreview = (file) => {
+  const url = file?.url || ''
+  if (url) window.open(url, '_blank')
+}
+
+/**
+ * 移除图片时同步更新 photosList 与表单的 schoolPhotos（仅保存相对路径或绝对URL）。
+ * @param {any} file 被移除的文件对象
+ * @param {Array<any>} fileList 当前剩余文件列表
+ * @returns {void}
+ */
+const handleRemove = (file, fileList) => {
+  photosList.value = fileList || []
+  // 将展示URL还原为相对路径或保留绝对URL
+  formData.value.schoolPhotos = photosList.value.map(f => {
+    const u = f.url || ''
+    const s = String(u).trim()
+    if (!s) return ''
+    if (s.startsWith('http://') || s.startsWith('https://')) return s
+    if (s.startsWith('/api/files/')) return s.replace('/api/files/', '')
+    return s
+  }).filter(Boolean)
+}
+
+// 图片上传相关方法
+/**
+ * Logo上传成功回调：解析服务端返回，优先保存相对路径（用于持久化），预览走 normalize。
+ * @param {any} response 服务端返回对象或字符串（相对路径）
+ * @param {File} file 上传文件对象
+ * @returns {void}
+ */
+const handleLogoSuccess = (response, file) => {
+  // 解析服务端返回，优先使用相对路径
+  let relativePath = ''
+  if (response) {
+    if (typeof response === 'string') {
+      relativePath = response
+    } else if (typeof response === 'object') {
+      const dataObj = response.data || response
+      relativePath = dataObj.fileUrl || dataObj.filePath || ''
+    }
+  }
+  if (relativePath) {
+    // 存储相对路径，预览由模板 normalizeFileUrl 处理
+    formData.value.logoUrl = relativePath
+  } else {
+    // 未获取到服务端返回路径：静默处理，不弹出提示，避免打扰用户提交流程
+    // 可选调试：console.debug('[handleLogoSuccess] 未获取到服务端返回路径，已跳过存储', response)
+  }
+}
+
+/**
+ * 学校照片上传成功：解析返回并同步 photosList（用于预览）与 formData.schoolPhotos（仅保存相对路径）。
+ * @param {any} response 服务端返回对象或字符串（相对路径）
+ * @param {File} file 上传文件对象
+ * @returns {void}
+ */
 const handlePhotoSuccess = (response, file) => {
-  if (!formData.value.schoolPhotos) {
+  let relativePath = ''
+  if (response) {
+    if (typeof response === 'string') {
+      relativePath = response
+    } else if (typeof response === 'object') {
+      const dataObj = response.data || response
+      relativePath = dataObj.fileUrl || dataObj.filePath || ''
+    }
+  }
+  const displayUrl = relativePath ? normalizeFileUrl(relativePath) : ''
+
+  if (!Array.isArray(formData.value.schoolPhotos)) {
     formData.value.schoolPhotos = []
   }
-  formData.value.schoolPhotos.push(URL.createObjectURL(file.raw))
+  if (relativePath) {
+    formData.value.schoolPhotos.push(relativePath)
+  }
+
+  // 同步到展示列表
+  if (file) {
+    const idx = photosList.value.findIndex(item => item.uid === file.uid)
+    if (idx !== -1) {
+      photosList.value[idx].url = displayUrl
+    } else {
+      photosList.value.push({ uid: file.uid || `${Date.now()}`, name: file.name || 'photo', status: 'done', url: displayUrl })
+    }
+  } else {
+    syncPhotosListFromFormData()
+  }
 }
 
 const beforeLogoUpload = (file) => {
@@ -1310,18 +1583,37 @@ const beforePhotoUpload = (file) => {
   return isJPG && isLt5M
 }
 
-// 自定义上传处理函数，阻止默认上传行为
-const handleCustomUpload = (options) => {
-  // 阻止默认上传，只处理文件预览
-  const { file } = options
-  if (file) {
-    // 触发成功回调以显示预览
-    handleLogoSuccess(null, { raw: file })
+/**
+ * 自定义上传请求：通过 request.upload 调用后端 /files/upload 接口。
+ * 将返回结果标准化为 { data: { fileUrl, filePath } }，供 on-success 回调解析。
+ * @param {{ file: File, data?: { directory?: string }, onSuccess: Function, onError: Function }} options 上传选项
+ * @returns {Promise<void>} 异步无返回，成功后调用 onSuccess
+ */
+const handleCustomUpload = async (options) => {
+  const { file, data, onSuccess, onError } = options
+  try {
+    const directory = data?.directory || 'common'
+    const result = await request.upload('/files/upload', file, { directory })
+    // 统一封装成 { data: { fileUrl, filePath } } 结构，便于 handle*Success 解析
+    const respObj = { data: {} }
+    if (typeof result === 'string') {
+      respObj.data.fileUrl = result
+    } else if (result && typeof result === 'object') {
+      respObj.data.fileUrl = result.fileUrl || result.data?.fileUrl || ''
+      respObj.data.filePath = result.filePath || result.data?.filePath || ''
+    }
+    onSuccess && onSuccess(respObj, file)
+  } catch (e) {
+    console.error('文件上传失败:', e)
+    ElMessage.error('文件上传失败，请重试')
+    onError && onError(e)
   }
-  return false
 }
 
-// 关闭对话框
+/**
+ * 关闭弹窗并清理 blob URL，发出 close 事件。
+ * @returns {void}
+ */
 const handleClose = () => {
   // 清理blob URL
   if (formData.value.logoUrl && formData.value.logoUrl.startsWith('blob:')) {

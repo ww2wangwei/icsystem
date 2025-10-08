@@ -194,6 +194,7 @@ public class Student extends BaseEntity {
         BACHELOR("bachelor", "本科"),
         MASTER("master", "硕士"),
         PHD("phd", "博士"),
+        VOCATIONAL("vocational", "高职"),
         OTHER("other", "其他");
 
         @EnumValue

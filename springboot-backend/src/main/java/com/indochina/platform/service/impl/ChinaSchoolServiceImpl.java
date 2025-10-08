@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
  * 中国高校业务逻辑实现类
  */
 @Slf4j
-@Service
+@Service("chinaSchoolService")
 @RequiredArgsConstructor
 public class ChinaSchoolServiceImpl extends BaseServiceImpl<ChinaSchoolMapper, ChinaSchool> implements ChinaSchoolService {
 

@@ -101,7 +101,7 @@
       <div v-if="selectedCompany" class="company-detail">
         <!-- 企业Logo -->
         <div v-if="selectedCompany.logoUrl" class="company-logo" style="text-align: center; margin-bottom: 20px;">
-          <img :src="selectedCompany.logoUrl" alt="企业Logo" style="max-width: 200px; max-height: 100px; object-fit: contain;" />
+          <img :src="getImageUrl(selectedCompany.logoUrl)" alt="企业Logo" style="max-width: 200px; max-height: 100px; object-fit: contain;" />
         </div>
 
         <!-- 基本信息 -->
@@ -231,6 +231,8 @@
                   <el-option label="金融服务" value="FINANCE" />
                   <el-option label="贸易物流" value="TRANSPORTATION" />
                   <el-option label="教育培训" value="EDUCATION" />
+                  <el-option label="医疗健康" value="HEALTHCARE" />
+                  <el-option label="其他" value="OTHER" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -263,7 +265,7 @@
                   action="#"
                   :auto-upload="false"
                 >
-                  <img v-if="newCompany.logoUrl" :src="newCompany.logoUrl" class="logo" />
+                  <img v-if="newCompany.logoUrl" :src="getImageUrl(newCompany.logoUrl)" class="logo" />
                   <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
                 </el-upload>
                 <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
@@ -617,14 +619,63 @@ const handleLogoSuccess = (response: any, uploadFile: any) => {
   newCompany.value.logoUrl = URL.createObjectURL(uploadFile.raw!)
 }
 
-const handleLogoChange = (uploadFile: any) => {
+const handleLogoChange = async (uploadFile: any) => {
   if (uploadFile.raw) {
     // 如果之前有blob URL，先清理
     if (newCompany.value.logoUrl && newCompany.value.logoUrl.startsWith('blob:')) {
       URL.revokeObjectURL(newCompany.value.logoUrl)
     }
-    // 创建预览URL
-    newCompany.value.logoUrl = URL.createObjectURL(uploadFile.raw)
+    
+    // 创建预览URL（仅用于预览）
+    const previewUrl = URL.createObjectURL(uploadFile.raw)
+    newCompany.value.logoUrl = previewUrl
+    
+    // 立即上传文件到服务器
+    try {
+      const formData = new FormData()
+      formData.append('file', uploadFile.raw)
+      formData.append('directory', 'company-logos')
+      
+      // 获取管理员认证头信息
+      const adminAuthStore = useAdminAuthStore()
+      const headers: Record<string, string> = {}
+      
+      if (adminAuthStore.adminToken) {
+        headers['Authorization'] = `Bearer ${adminAuthStore.adminToken}`
+      }
+      
+      const response = await fetch('/api/files/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData
+      })
+      
+      if (response.ok) {
+        const result = await response.json()
+        console.log('文件上传响应:', result) // 添加调试日志
+        if (result.code === 200) {
+          // 使用服务器返回的相对路径
+          const relativePath = result.data.fileUrl
+          newCompany.value.logoUrl = relativePath
+          console.log('Logo相对路径:', relativePath)
+          ElMessage.success('Logo上传成功')
+        } else {
+          throw new Error(result.message || '上传失败')
+        }
+      } else {
+        const errorText = await response.text()
+        console.error('上传请求失败:', response.status, errorText)
+        throw new Error(`上传请求失败: ${response.status}`)
+      }
+    } catch (error) {
+      console.error('Logo上传失败:', error)
+      ElMessage.error('Logo上传失败: ' + (error instanceof Error ? error.message : String(error)))
+      // 上传失败时清除logo
+      newCompany.value.logoUrl = ''
+    } finally {
+      // 清理预览URL
+      URL.revokeObjectURL(previewUrl)
+    }
   }
 }
 
@@ -977,6 +1028,15 @@ const checkAdminAccess = async () => {
     router.push('/admin/login')
     return
   }
+}
+
+/**
+ * 获取图片完整URL
+ */
+const getImageUrl = (relativePath: string) => {
+  if (!relativePath) return ''
+  if (relativePath.startsWith('http')) return relativePath
+  return `/api/files/${relativePath}`
 }
 
 /**

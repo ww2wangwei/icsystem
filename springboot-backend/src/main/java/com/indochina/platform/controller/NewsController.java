@@ -33,20 +33,21 @@ public class NewsController {
      * 分页查询新闻列表
      */
     @GetMapping("/page")
-    @Operation(summary = "分页查询新闻列表", description = "支持按标题、分类、状态等条件查询")
+    @Operation(summary = "分页查询新闻列表", description = "支持按标题、分类、状态、时间等条件查询")
     public ApiResponse<IPage<News>> getNewsPage(
             @Parameter(description = "当前页", example = "1") @RequestParam(defaultValue = "1") Long current,
             @Parameter(description = "每页大小", example = "10") @RequestParam(defaultValue = "10") Long size,
             @Parameter(description = "标题关键字") @RequestParam(required = false) String title,
             @Parameter(description = "分类") @RequestParam(required = false) String category,
             @Parameter(description = "状态(0:草稿,1:已发布,2:已下线)") @RequestParam(required = false) Integer status,
+            @Parameter(description = "时间范围(today:今天,week:最近一周,month:最近一月,quarter:最近三月,year:最近一年)") @RequestParam(required = false) String timeRange,
             @Parameter(description = "是否只查询自己创建的") @RequestParam(defaultValue = "false") Boolean ownerOnly) {
         
         try {
             // 这里应该从认证上下文获取当前用户ID，暂时使用固定值
             Long currentUserId = getCurrentUserId();
             
-            IPage<News> result = newsService.getNewsPage(current, size, title, category, status, ownerOnly, currentUserId);
+            IPage<News> result = newsService.getNewsPage(current, size, title, category, status, timeRange, ownerOnly, currentUserId);
             return ApiResponse.success(result);
         } catch (Exception e) {
             log.error("查询新闻列表失败", e);

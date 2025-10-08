@@ -34,71 +34,61 @@
     <!-- 分类筛选器 -->
     <section class="container mx-auto px-4 mb-6 mt-8">
       <div class="flex flex-wrap gap-3">
-        <!-- 办学层次筛选 -->
+        <!-- 办学层次筛选（与后台一致） -->
         <select 
           v-model="filters.schoolLevel"
           class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 filter-select" 
           aria-label="办学层次筛选"
         >
           <option value="">办学层次</option>
-          <option value="national-double-high">国双高</option>
-          <option value="provincial-double-high">省双高</option>
-          <option value="double-high-program-cluster">双高专业群</option>
-          <option value="vocational-bachelor">职业本科</option>
-          <option value="other">其他</option>
+          <option value="undergraduate">本科</option>
+          <option value="vocational">高职</option>
         </select>
         
         <!-- 办学类型筛选 -->
         <select 
           v-model="filters.schoolType"
           class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 filter-select" 
-          aria-label="办学类型筛选"
+          aria-label="学校类型筛选"
         >
-          <option value="">办学类型</option>
-          <option value="comprehensive">综合类</option>
-          <option value="engineering">理工类</option>
-          <option value="agriculture">农林类</option>
-          <option value="medical">医药类</option>
-          <option value="normal">师范类</option>
-          <option value="finance">财经类</option>
-          <option value="language">语言类</option>
-          <option value="art">艺术类</option>
+          <option value="">学校类型</option>
+          <option value="985">985高校</option>
+          <option value="211">211高校</option>
+          <option value="double-first-class">双一流</option>
+          <option value="regular-undergraduate">普通本科</option>
+          <option value="vocational-college">高职专科</option>
+          <option value="provincial-double-high">省双高</option>
+          <option value="national-double-high">国双高</option>
         </select>
         
-        <!-- 所在省份筛选 -->
+        <!-- 所在省份筛选（与后台一致，采用utils/cityData） -->
         <select 
           v-model="filters.province"
           class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 filter-select" 
           aria-label="所在省份筛选"
         >
           <option value="">所在省份</option>
-          <option value="beijing">北京市</option>
-          <option value="shanghai">上海市</option>
-          <option value="guangdong">广东省</option>
-          <option value="jiangsu">江苏省</option>
-          <option value="zhejiang">浙江省</option>
-          <option value="shandong">山东省</option>
-          <option value="hubei">湖北省</option>
-          <option value="sichuan">四川省</option>
-          <option value="other">其他省份</option>
+          <option 
+            v-for="province in provinceOptions" 
+            :key="province.value" 
+            :value="province.value"
+          >
+            {{ province.label }}
+          </option>
         </select>
         
-        <!-- 出海需求筛选 -->
+        <!-- 入盟状态筛选 -->
         <select 
-          v-model="filters.overseasNeeds"
+          v-model="filters.allianceStatus"
           class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 filter-select" 
-          aria-label="出海需求筛选"
+          aria-label="入盟状态筛选"
         >
-          <option value="">出海需求</option>
-          <option value="overseas-training">海外实训室共建</option>
-          <option value="joint-training">人才联合培养</option>
-          <option value="international-competition">联合国际竞赛</option>
-          <option value="faculty-exchange">师资交流互访</option>
-          <option value="short-term-skills">学生短期技能提升</option>
-          <option value="comprehensive-project">综合项目共建</option>
-          <option value="cn-staff-training">中资企业员工培训</option>
-          <option value="other">其他</option>
+          <option value="">入盟状态</option>
+          <option value="joined">已入盟</option>
+          <option value="not_joined">未入盟</option>
         </select>
+        
+        <!-- 已移除出海需求筛选 -->
       </div>
     </section>
 
@@ -130,7 +120,7 @@
           <div class="bg-gradient-to-r from-red-50 to-red-100 p-4 flex justify-center items-center">
             <div class="w-20 h-20 flex items-center justify-center logo-container china-university-logo">
               <img 
-                :src="university.logo" 
+                :src="getUniversityLogo(university)" 
                 :alt="university.name + 'Logo'" 
                 class="w-16 h-16 object-contain logo-image" 
                 @error="handleImageError"
@@ -167,12 +157,7 @@
             <p class="text-gray-500 text-sm mb-4">{{ getProvinceLabel(university.province) }} · {{ university.city }}</p>
             <p class="text-gray-600 mb-4">{{ university.description }}</p>
 
-            <div class="mb-4">
-              <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-                <i class="fa fa-globe mr-1"></i>出海需求
-              </h4>
-              <p class="text-gray-600 text-sm bg-red-50 p-3 rounded-md">{{ university.overseasNeeds }}</p>
-            </div>
+
 
             <div class="mb-4">
               <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center">
@@ -417,15 +402,6 @@
               </div>
             </div>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">出海需求</label>
-              <textarea 
-                v-model="schoolForm.overseasNeeds"
-                rows="3"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300"
-                placeholder="请输入出海需求详情"
-              ></textarea>
-            </div>
 
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">合作项目</label>
@@ -554,6 +530,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useSystemStore } from '@/stores/system'
 import '@/assets/css/logo.css'
+import { getProvinceOptions } from '../utils/cityData'
 
 // 定义高校接口
 interface University {
@@ -569,7 +546,6 @@ interface University {
   province: string
   city: string
   description: string
-  overseasNeeds: string
   cooperationNeeds?: string
   cooperationProjects: string
   jointTrainingNeeds?: string
@@ -598,11 +574,14 @@ const currentPage = ref(1)
 const itemsPerPage = ref(9)
 const loading = ref(false)
 
+// 省份选项（来源：utils/cityData）
+const provinceOptions = ref(getProvinceOptions())
+
 const filters = ref({
   schoolLevel: '',
   schoolType: '',
   province: '',
-  overseasNeeds: ''
+  allianceStatus: ''
 })
 
 // 高校数据
@@ -627,7 +606,6 @@ const schoolForm = ref({
   city: '',
   level: '',
   type: '',
-  overseasNeeds: '',
   cooperationNeeds: '',
   cooperationProjects: '',
   jointTrainingNeeds: '',
@@ -641,6 +619,12 @@ const schoolForm = ref({
 })
 
 // 获取高校数据
+/**
+ * 获取高校数据：从后端分页接口获取中国高校列表
+ * 参数：无
+ * 返回值：无（通过更新组件内的 universities 响应式列表）
+ * 说明：在开发环境且后端不可用时，会自动注入示例数据以便验证前端筛选与展示逻辑
+ */
 const fetchUniversities = async () => {
   try {
     loading.value = true
@@ -662,28 +646,22 @@ const fetchUniversities = async () => {
 
       // 将API数据转换为组件需要的格式
       universities.value = response.records.map((item: ChinaSchoolData) => {
-        // 处理logo路径，确保能够正确访问
+        // 处理logo路径，确保能够正确访问（与企业页一致）
         let logoPath = '/images/logos/default-logo.svg'
         if (item.logoUrl) {
-          // 如果logoUrl是相对路径，直接使用
-          if (item.logoUrl.startsWith('/')) {
-            logoPath = item.logoUrl
-          } else if (item.logoUrl.startsWith('http')) {
-            // 如果是完整URL，直接使用
-            logoPath = item.logoUrl
+          const raw = String(item.logoUrl).trim()
+          if (raw.startsWith('http://') || raw.startsWith('https://')) {
+            // 完整URL，直接使用
+            logoPath = raw
+          } else if (raw.startsWith('/api/files/') || raw.startsWith('/images/')) {
+            // 已带静态前缀，直接使用
+            logoPath = raw
           } else {
-            // 如果是相对路径，添加前缀
-            logoPath = '/' + item.logoUrl
+            // 相对路径：去除前导斜杠后拼接后端静态前缀
+            const normalized = raw.replace(/^\/+/, '')
+            logoPath = `/api/files/${normalized}`
           }
         }
-        
-        // 确保图片路径正确处理
-      if (logoPath && !logoPath.startsWith('http')) {
-        // 对于相对路径，确保以/开头
-        if (!logoPath.startsWith('/')) {
-          logoPath = '/' + logoPath
-        }
-      }
         
         // 添加调试日志
         console.log(`学校: ${item.name}, 原始logoUrl: ${item.logoUrl}, 处理后logo: ${logoPath}`)
@@ -698,7 +676,6 @@ const fetchUniversities = async () => {
         province: item.province || '',
         city: item.city || '',
         description: item.description || '暂无描述',
-        overseasNeeds: item.overseasNeeds || '暂无海外需求信息',
         cooperationProjects: item.cooperationProjects || '暂无合作项目信息',
         jointTrainingNeeds: item.jointTrainingNeeds || '',
         isAllianceMember: item.allianceStatus === 'joined',
@@ -716,6 +693,75 @@ const fetchUniversities = async () => {
   } catch (error) {
     console.error('获取高校数据失败:', error)
     ElMessage.error('获取高校数据失败，请稍后重试')
+    // 开发环境：注入示例数据以便在后端不可用时验证筛选与展示
+    if (import.meta.env.DEV) {
+      universities.value = [
+        {
+          id: 1,
+          name: '示例大学A',
+          shortName: '示A',
+          logo: '/images/logos/default-logo.svg',
+          schoolLevel: 'undergraduate',
+          schoolType: 'regular-undergraduate',
+          province: '北京市',
+          city: '北京',
+          description: '示例本科高校',
+          cooperationProjects: '校企合作示例',
+          jointTrainingNeeds: '联合培养示例',
+          isAllianceMember: true,
+          website: 'https://example.com',
+          contact: { name: '张三', position: '招生办主任', phone: '010-12345678', email: 'a@example.com', address: '北京市海淀区' }
+        },
+        {
+          id: 2,
+          name: '示例职院B',
+          shortName: '示B',
+          logo: '/images/logos/default-logo.svg',
+          schoolLevel: 'vocational',
+          schoolType: 'vocational-college',
+          province: '广东省',
+          city: '广州',
+          description: '示例高职院校',
+          cooperationProjects: '产教融合示例',
+          jointTrainingNeeds: '',
+          isAllianceMember: false,
+          website: 'https://example.org',
+          contact: { name: '李四', position: '教务处处长', phone: '020-87654321', email: 'b@example.org', address: '广州市天河区' }
+        },
+        {
+          id: 3,
+          name: '示例双一流C',
+          shortName: '示C',
+          logo: '/images/logos/default-logo.svg',
+          schoolLevel: 'undergraduate',
+          schoolType: 'double-first-class',
+          province: '浙江省',
+          city: '杭州',
+          description: '双一流示例高校',
+          cooperationProjects: '科研合作示例',
+          jointTrainingNeeds: '',
+          isAllianceMember: true,
+          website: '',
+          contact: { name: '', position: '', phone: '', email: '', address: '' }
+        },
+        {
+          id: 4,
+          name: '示例省双高D',
+          shortName: '示D',
+          logo: '/images/logos/default-logo.svg',
+          schoolLevel: 'provincial-double-high',
+          schoolType: 'provincial-double-high',
+          province: '江苏省',
+          city: '南京',
+          description: '省双高示例职院',
+          cooperationProjects: '',
+          jointTrainingNeeds: '',
+          isAllianceMember: false,
+          website: '',
+          contact: { name: '', position: '', phone: '', email: '', address: '' }
+        }
+      ]
+    }
   } finally {
     loading.value = false
   }
@@ -731,10 +777,11 @@ const filteredUniversities = computed(() => {
     const matchesSchoolLevel = !filters.value.schoolLevel || university.schoolLevel === filters.value.schoolLevel
     const matchesSchoolType = !filters.value.schoolType || university.schoolType === filters.value.schoolType
     const matchesProvince = !filters.value.province || university.province === filters.value.province
-    const matchesOverseasNeeds = !filters.value.overseasNeeds || 
-      university.overseasNeeds.includes(getOverseasNeedsLabel(filters.value.overseasNeeds))
+    const matchesAllianceStatus = !filters.value.allianceStatus ||
+      (filters.value.allianceStatus === 'joined' && university.isAllianceMember) ||
+      ((filters.value.allianceStatus === 'not_joined' || filters.value.allianceStatus === 'not-joined') && !university.isAllianceMember)
     
-    return matchesSearch && matchesSchoolLevel && matchesSchoolType && matchesProvince && matchesOverseasNeeds
+    return matchesSearch && matchesSchoolLevel && matchesSchoolType && matchesProvince && matchesAllianceStatus
   })
 })
 
@@ -847,60 +894,73 @@ const handleImageLoad = (event: Event) => {
   }
 }
 
+// 获取高校Logo展示路径（与企业页逻辑一致）
+const getUniversityLogo = (university: any) => {
+  const raw = university.logo || university.logoUrl || ''
+  if (!raw || !String(raw).trim()) {
+    return '/images/logos/default-logo.svg'
+  }
+  let logoPath = String(raw).trim()
+  if (logoPath.startsWith('http://') || logoPath.startsWith('https://')) {
+    return logoPath
+  }
+  if (logoPath.startsWith('/api/files/') || logoPath.startsWith('/images/')) {
+    return logoPath
+  }
+  logoPath = logoPath.replace(/^\/+/, '')
+  return `/api/files/${logoPath}`
+}
+
 // 方法：获取办学层次标签
+/**
+ * 获取办学层次的中文标签
+ * @param level 办学层次值：undergraduate(本科)、vocational(高职)、national-double-high(国双高)、provincial-double-high(省双高)、technical(技师学院)、other(其他)
+ * @returns 对应的中文标签
+ */
 const getSchoolLevelLabel = (level: string) => {
   const labels: Record<string, string> = {
     'national-double-high': '国双高',
     'provincial-double-high': '省双高',
-    'double-high-program-cluster': '双高专业群',
-    'vocational-bachelor': '职业本科',
+    'undergraduate': '本科',
+    'vocational': '高职',
+    'technical': '技师学院',
     'other': '其他'
   }
   return labels[level] || level
 }
 
 // 方法：获取办学层次样式类
+/**
+ * 根据办学层次返回用于标签显示的样式类
+ * @param level 办学层次值
+ * @returns Tailwind 样式类字符串
+ */
 const getSchoolLevelClass = (level: string) => {
   const classes: Record<string, string> = {
     'national-double-high': 'bg-red-100 text-red-600',
     'provincial-double-high': 'bg-orange-100 text-orange-600',
-    'double-high-program-cluster': 'bg-yellow-100 text-yellow-600',
-    'vocational-bachelor': 'bg-blue-100 text-blue-600',
+    'undergraduate': 'bg-green-100 text-green-600',
+    'vocational': 'bg-blue-100 text-blue-600',
+    'technical': 'bg-purple-100 text-purple-600',
     'other': 'bg-gray-100 text-gray-600'
   }
   return classes[level] || 'bg-gray-100 text-gray-600'
 }
 
-// 方法：获取省份标签
+// 方法：获取省份标签（与utils/cityData保持一致）
+/**
+ * 根据省份值返回中文标签，数据源来自 utils/cityData 的 getProvinceOptions
+ * @param province 省份值（中文名，如“北京市”、“广东省”等）
+ * @returns 中文标签
+ */
+const provinceLabelMap: Record<string, string> = Object.fromEntries(
+  getProvinceOptions().map(p => [p.value, p.label])
+)
 const getProvinceLabel = (province: string) => {
-  const labels: Record<string, string> = {
-    'beijing': '北京市',
-    'shanghai': '上海市',
-    'guangdong': '广东省',
-    'jiangsu': '江苏省',
-    'zhejiang': '浙江省',
-    'shandong': '山东省',
-    'hubei': '湖北省',
-    'sichuan': '四川省',
-    'other': '其他省份'
-  }
-  return labels[province] || province
+  return provinceLabelMap[province] || province
 }
 
-// 方法：获取出海需求标签
-const getOverseasNeedsLabel = (needs: string) => {
-  const labels: Record<string, string> = {
-    'overseas-training': '海外实训室共建',
-    'joint-training': '人才联合培养',
-    'international-competition': '联合国际竞赛',
-    'faculty-exchange': '师资交流互访',
-    'short-term-skills': '学生短期技能提升',
-    'comprehensive-project': '综合项目共建',
-    'cn-staff-training': '中资企业员工培训',
-    'other': '其他'
-  }
-  return labels[needs] || needs
-}
+
 
 // 处理搜索输入
 const handleSearch = () => {
@@ -934,7 +994,6 @@ const resetForm = () => {
     city: '',
     level: '',
     type: '',
-    overseasNeeds: '',
     cooperationNeeds: '',
     cooperationProjects: '',
     jointTrainingNeeds: '',
@@ -964,7 +1023,6 @@ const editSchool = (school: University) => {
     city: school.city || '',
     level: school.level || school.schoolLevel || '',
     type: school.type || school.schoolType || '',
-    overseasNeeds: school.overseasNeeds || '',
     cooperationNeeds: school.cooperationNeeds || '',
     cooperationProjects: school.cooperationProjects || '',
     jointTrainingNeeds: school.jointTrainingNeeds || '',
@@ -1015,7 +1073,6 @@ const submitSchoolForm = async () => {
       city: schoolForm.value.city,
       level: schoolForm.value.level,
       type: schoolForm.value.type,
-      overseasNeeds: schoolForm.value.overseasNeeds,
       cooperationProjects: schoolForm.value.cooperationProjects,
       jointTrainingNeeds: schoolForm.value.jointTrainingNeeds,
       website: schoolForm.value.website,
@@ -1058,8 +1115,16 @@ const getAllianceStatusText = (status: string) => {
 
 // 生命周期
 onMounted(async () => {
-  await systemStore.loadSystemConfig()
-  fetchUniversities()
+  try {
+    await systemStore.loadSystemConfig()
+  } catch (e) {
+    console.error('系统配置加载失败:', e)
+    if (import.meta.env.DEV) {
+      ElMessage.warning('未连接后端，使用示例数据预览')
+    }
+  } finally {
+    fetchUniversities()
+  }
 })
 </script>
 

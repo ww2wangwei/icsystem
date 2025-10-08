@@ -82,8 +82,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                    ("GET".equals(method) && requestPath.startsWith("/api/statistics/") && !requestPath.equals("/api/statistics/dashboard")) ||
                                    // 跳过联盟项目公开GET接口
                                    ("GET".equals(method) && requestPath.startsWith("/api/alliance-projects/")) ||
-                                   // 跳过联盟成员公开GET接口，但排除需要认证的page接口
-                                   ("GET".equals(method) && requestPath.startsWith("/api/alliance-members/") && !requestPath.equals("/api/alliance-members/page")) ||
+                                   // 跳过联盟成员公开GET接口，但排除需要认证的page、export和template接口
+                                   ("GET".equals(method) && requestPath.startsWith("/api/alliance-members/") && 
+                                    !requestPath.equals("/api/alliance-members/page") && 
+                                    !requestPath.equals("/api/alliance-members/export") &&
+                                    !requestPath.equals("/api/alliance-members/template")) ||
                                    // 跳过新闻公开GET接口
                                    ("GET".equals(method) && requestPath.startsWith("/api/news/")) ||
                                    // 跳过新闻分类公开GET接口

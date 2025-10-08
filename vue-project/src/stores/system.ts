@@ -53,30 +53,42 @@ export const useSystemStore = defineStore('system', () => {
       const response = await systemApi.getPublicConfigs()
       
       if (response) {
-        // 更新系统名称和Logo
-        if (response.systemName) {
-          systemName.value = response.systemName
-          publicConfigs.value.systemName = response.systemName
+        // 更新系统名称（兼容 camelCase 与 snake_case）
+        const nameField = (response as any).systemName || (response as any).system_name
+        if (nameField && typeof nameField === 'string') {
+          systemName.value = nameField
+          publicConfigs.value.systemName = nameField
           // 系统名称加载成功
         }
         
-        if (response.systemLogo) {
-          systemLogo.value = response.systemLogo
+        // 更新系统Logo（兼容 camelCase 与 snake_case，并标准化路径）
+        const logoFieldRaw = (response as any).systemLogo || (response as any).system_logo
+        if (logoFieldRaw && typeof logoFieldRaw === 'string') {
+          const logo = logoFieldRaw.trim()
+          if (logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('blob:')) {
+            systemLogo.value = logo
+          } else if (logo.startsWith('/api/files/')) {
+            systemLogo.value = logo
+          } else if (logo.startsWith('/')) {
+            systemLogo.value = `/api/files${logo}`
+          } else {
+            systemLogo.value = `/api/files/${logo}`
+          }
           // 系统Logo加载成功
         }
         
         // 更新公共配置信息
-        if (response.contactEmail) {
-          publicConfigs.value.contactEmail = response.contactEmail
+        if ((response as any).contactEmail) {
+          publicConfigs.value.contactEmail = (response as any).contactEmail
         }
-        if (response.contactPhone) {
-          publicConfigs.value.contactPhone = response.contactPhone
+        if ((response as any).contactPhone) {
+          publicConfigs.value.contactPhone = (response as any).contactPhone
         }
-        if (response.contactAddress) {
-          publicConfigs.value.contactAddress = response.contactAddress
+        if ((response as any).contactAddress) {
+          publicConfigs.value.contactAddress = (response as any).contactAddress
         }
-        if (response.systemCopyright) {
-          publicConfigs.value.systemCopyright = response.systemCopyright
+        if ((response as any).systemCopyright) {
+          publicConfigs.value.systemCopyright = (response as any).systemCopyright
         }
         
         isConfigLoaded.value = true

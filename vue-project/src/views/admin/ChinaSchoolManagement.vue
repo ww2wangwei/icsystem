@@ -84,7 +84,7 @@
     <!-- 添加/编辑高校对话框 -->
     <el-dialog
       v-model="showAddModal"
-      :title="editingSchool ? '编辑高校' : '添加高校'"
+      :title="editingSchool ? '编辑中国高校' : '添加中国高校'"
       width="700px"
       :before-close="closeModal"
     >
@@ -169,8 +169,8 @@
 
         <el-row :gutter="20">
           <el-col>
-            <el-form-item label="官方网站" prop="officialWebsite">
-              <el-input v-model="currentSchool.officialWebsite" placeholder="如：https://www.szpt.edu.cn" />
+            <el-form-item label="官方网站" prop="website">
+              <el-input v-model="currentSchool.website" placeholder="如：https://www.szpt.edu.cn" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -196,7 +196,7 @@
             action="#"
             :auto-upload="false"
           >
-            <img v-if="currentSchool.logo" :src="currentSchool.logo" class="logo" />
+            <img v-if="currentSchool.logo" :src="getImageUrl(currentSchool.logo)" class="logo" />
             <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
           </el-upload>
           <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
@@ -294,9 +294,9 @@
         </div>
         
         <!-- Logo显示区域 -->
-        <div v-if="viewingSchool.logo" style="text-align: center; margin-bottom: 20px;">
-          <img :src="viewingSchool.logo" :alt="viewingSchool.name + ' Logo'" 
-               style="max-height: 80px; max-width: 200px; object-fit: contain;" 
+        <div v-if="viewingSchool.logo" style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px;">
+          <img :src="getImageUrl(viewingSchool.logo)" :alt="viewingSchool.name + ' Logo'" 
+               style="max-height: 80px; max-width: 200px; object-fit: contain; display: block;" 
                @error="handleImageError" />
         </div>
         
@@ -399,6 +399,7 @@ interface ChinaSchool {
   established?: number
   studentCount?: number
   logo?: string
+  logoUrl?: string
   contactName?: string
   contactPosition?: string
   contactPhone?: string
@@ -439,7 +440,6 @@ interface NewChinaSchool {
   contactEmail: string
   contactAddress: string
   address: string
-  officialWebsite: string
   country: string
   logo: string
 }
@@ -494,7 +494,6 @@ const currentSchool = ref<NewChinaSchool>({
   contactEmail: '',
   contactAddress: '',
   address: '',
-  officialWebsite: '',
   country: '中国',
   logo: ''
 })
@@ -521,7 +520,7 @@ const schoolRules: FormRules = {
   cooperationNeeds: [
     { required: true, message: '请输入合作需求', trigger: 'blur' }
   ],
-  officialWebsite: [
+  website: [
     { 
       pattern: /^https?:\/\/.+/, 
       message: '请输入有效的网站地址，如：https://www.example.com', 
@@ -581,6 +580,8 @@ const loadSchools = async () => {
       schools.value = response.records.map((item: any) => ({
         id: item.id,
         name: item.name,
+        englishName: item.englishName,
+        province: item.province,
         city: item.city || item.province,
         level: item.level || 'vocational',
         type: item.type || 'comprehensive',
@@ -593,6 +594,7 @@ const loadSchools = async () => {
         established: item.established || null,
         studentCount: item.studentCount || null,
         logo: item.logoUrl || '',
+        address: item.address || '',
         contactName: item.contactName || '',
         contactPosition: item.contactPosition || '',
         contactPhone: item.contactPhone || '',
@@ -737,6 +739,19 @@ const getAllianceStatusText = (status: string) => {
   return statusMap[status] || status
 }
 
+// 工具函数：将相对路径转换为完整的图片URL
+const getImageUrl = (relativePath: string): string => {
+  if (!relativePath) return ''
+  
+  // 如果已经是完整URL（包含http或blob），直接返回
+  if (relativePath.startsWith('http') || relativePath.startsWith('blob:')) {
+    return relativePath
+  }
+  
+  // 如果是相对路径，添加API前缀
+  return `/api/files/${relativePath}`
+}
+
 const handleImageError = (event: Event) => {
   const img = event.target as HTMLImageElement
   img.style.display = 'none'
@@ -774,12 +789,15 @@ const viewSchool = (school: ChinaSchool) => {
 }
 
 const editSchool = (school: ChinaSchool) => {
+  console.log('🔧 开始编辑高校:', school)
+  console.log('📋 原始数据:', JSON.stringify(school, null, 2))
+  
   editingSchool.value = school
   currentSchool.value = {
-    name: school.name,
+    name: school.name || '',
     englishName: school.englishName || '',
     province: school.province || '',
-    city: school.city,
+    city: school.city || '',
     level: school.level,
     type: school.type,
     overseasNeeds: school.overseasNeeds,
@@ -796,10 +814,17 @@ const editSchool = (school: ChinaSchool) => {
     contactEmail: school.contactEmail || '',
     contactAddress: school.contactAddress || '',
     address: school.address || '',
-    officialWebsite: school.officialWebsite || '',
     country: school.country || '中国',
-    logo: school.logo || ''
+    logo: school.logoUrl || ''
   }
+  
+  console.log('✅ 回填后的数据:', JSON.stringify(currentSchool.value, null, 2))
+  
+  // 如果有省份信息，需要更新城市选项
+  if (school.province) {
+    currentCityOptions.value = getCitiesByProvince(school.province)
+  }
+  
   showAddModal.value = true
 }
 
@@ -812,25 +837,80 @@ const handleLogoSuccess: UploadProps['onSuccess'] = (response, uploadFile) => {
   currentSchool.value.logo = URL.createObjectURL(uploadFile.raw!)
 }
 
-const handleLogoChange: UploadProps['onChange'] = (uploadFile) => {
+const handleLogoChange: UploadProps['onChange'] = async (uploadFile) => {
   if (uploadFile.raw) {
     // 如果之前有blob URL，先清理
     if (currentSchool.value.logo && currentSchool.value.logo.startsWith('blob:')) {
       URL.revokeObjectURL(currentSchool.value.logo)
     }
-    // 创建预览URL
-    currentSchool.value.logo = URL.createObjectURL(uploadFile.raw)
+    
+    // 创建预览URL（仅用于预览）
+    const previewUrl = URL.createObjectURL(uploadFile.raw)
+    currentSchool.value.logo = previewUrl
+    
+    // 立即上传文件到服务器
+    try {
+      const formData = new FormData()
+      formData.append('file', uploadFile.raw)
+      formData.append('directory', 'school-logos')
+      
+      // 获取管理员认证头信息
+      const adminAuthStore = useAdminAuthStore()
+      const headers: Record<string, string> = {}
+      
+      if (adminAuthStore.adminToken) {
+        headers['Authorization'] = `Bearer ${adminAuthStore.adminToken}`
+      }
+      
+      const response = await fetch('/api/files/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData
+      })
+      
+      if (response.ok) {
+        const result = await response.json()
+        console.log('文件上传响应:', result) // 添加调试日志
+        if (result.code === 200) {
+          // 使用服务器返回的相对路径
+          const relativePath = result.data.fileUrl
+          currentSchool.value.logo = relativePath
+          console.log('Logo相对路径:', relativePath)
+          ElMessage.success('Logo上传成功')
+        } else {
+          throw new Error(result.message || '上传失败')
+        }
+      } else {
+        const errorText = await response.text()
+        console.error('上传请求失败:', response.status, errorText)
+        throw new Error(`上传请求失败: ${response.status}`)
+      }
+    } catch (error) {
+      console.error('Logo上传失败:', error)
+      ElMessage.error('Logo上传失败: ' + (error instanceof Error ? error.message : String(error)))
+      // 上传失败时清除logo
+      currentSchool.value.logo = ''
+    } finally {
+      // 清理预览URL
+      URL.revokeObjectURL(previewUrl)
+    }
   }
 }
 
 const beforeLogoUpload: UploadProps['beforeUpload'] = (rawFile) => {
-  if (rawFile.type !== 'image/jpeg' && rawFile.type !== 'image/png') {
-    ElMessage.error('Logo必须是JPG或PNG格式!')
-    return false
-  } else if (rawFile.size / 1024 / 1024 > 2) {
-    ElMessage.error('Logo大小不能超过2MB!')
+  // 检查文件类型
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+  if (!allowedTypes.includes(rawFile.type)) {
+    ElMessage.error('Logo必须是JPG、PNG或GIF格式!')
     return false
   }
+  
+  // 检查文件大小 (5MB)
+  if (rawFile.size / 1024 / 1024 > 5) {
+    ElMessage.error('Logo大小不能超过5MB!')
+    return false
+  }
+  
   return true
 }
 
@@ -846,15 +926,14 @@ const saveSchool = async () => {
           level: currentSchool.value.level,
           type: currentSchool.value.type,
           description: currentSchool.value.description,
-          logoUrl: currentSchool.value.logo,
+          logoUrl: currentSchool.value.logo, // 修正字段名称为logoUrl以匹配后端实体类
           website: currentSchool.value.website,
-          officialWebsite: currentSchool.value.officialWebsite,
           overseasNeeds: currentSchool.value.overseasNeeds,
           cooperationProjects: currentSchool.value.cooperationNeeds,
           jointTrainingNeeds: currentSchool.value.jointTrainingNeeds,
           province: currentSchool.value.province,
           city: currentSchool.value.city,
-          address: currentSchool.value.contactAddress,
+          address: currentSchool.value.address,
           contactName: currentSchool.value.contactName,
           contactPosition: currentSchool.value.contactPosition,
           contactPhone: currentSchool.value.contactPhone,
@@ -914,7 +993,6 @@ const resetForm = () => {
     contactEmail: '',
     contactAddress: '',
     address: '',
-    officialWebsite: '',
     country: '中国',
     logo: ''
   }

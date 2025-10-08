@@ -5,7 +5,7 @@
       <div class="page-header">
         <h1>印尼高校管理</h1>
         <div class="actions">
-          <el-button type="primary" @click="showAddModal = true" :icon="Plus">
+          <el-button type="primary" @click="openAddModal" :icon="Plus">
             添加学校
           </el-button>
           <el-button type="success" @click="exportSchools" :icon="Download">
@@ -47,20 +47,20 @@
         <el-row :gutter="20">
           <el-col :span="6">
             <el-select v-model="typeFilter" placeholder="学校性质" @change="applyFilters" clearable>
-              <el-option label="国立本科" value="national-undergraduate" />
-              <el-option label="私立本科" value="private-undergraduate" />
-              <el-option label="国立理工" value="national-polytechnic" />
-              <el-option label="私立理工" value="private-polytechnic" />
+              <el-option label="国立本科" value="national_undergraduate" />
+              <el-option label="私立本科" value="private_undergraduate" />
+              <el-option label="国立理工" value="national_polytechnic" />
+              <el-option label="私立理工" value="private_polytechnic" />
             </el-select>
           </el-col>
           <el-col :span="6">
             <el-select v-model="cooperationFilter" placeholder="合作需求" @change="applyFilters" clearable>
-              <el-option label="海外实训室共建" value="overseas-training" />
-              <el-option label="人才联合培养" value="joint-training" />
-              <el-option label="联合国际竞赛" value="international-competition" />
-              <el-option label="师资交流互访" value="faculty-exchange" />
-              <el-option label="学生短期技能提升" value="short-term-skills" />
-              <el-option label="综合项目共建" value="comprehensive-project" />
+              <el-option label="海外实训室共建" value="overseas_training_room" />
+              <el-option label="人才联合培养" value="talent_training" />
+              <el-option label="联合国际竞赛" value="international_competition" />
+              <el-option label="师资交流互访" value="faculty_exchange" />
+              <el-option label="学生短期技能提升" value="student_skills" />
+              <el-option label="综合项目共建" value="comprehensive_project" />
               <el-option label="其他" value="other" />
             </el-select>
           </el-col>
@@ -156,17 +156,17 @@
           <el-col :span="12">
             <el-form-item label="学校性质" prop="type">
               <el-select v-model="currentSchool.type" placeholder="请选择学校性质" style="width: 100%">
-                <el-option label="国立本科" value="national-undergraduate" />
-                <el-option label="私立本科" value="private-undergraduate" />
-                <el-option label="国立理工" value="national-polytechnic" />
-                <el-option label="私立理工" value="private-polytechnic" />
+                <el-option label="国立本科" value="national_undergraduate" />
+                <el-option label="私立本科" value="private_undergraduate" />
+                <el-option label="国立理工" value="national_polytechnic" />
+                <el-option label="私立理工" value="private_polytechnic" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="入盟状态" prop="allianceStatus">
               <el-select v-model="currentSchool.allianceStatus" style="width: 100%">
-                <el-option label="未入盟" value="not-joined" />
+                <el-option label="未入盟" value="not_joined" />
                 <el-option label="已入盟" value="joined" />
               </el-select>
             </el-form-item>
@@ -242,12 +242,12 @@
         <el-divider content-position="left">合作需求</el-divider>
         <el-form-item label="合作需求" prop="cooperationNeeds">
           <el-select v-model="currentSchool.cooperationNeeds" placeholder="请选择合作需求" style="width: 100%">
-            <el-option label="海外实训室共建" value="overseas-training" />
-            <el-option label="人才联合培养" value="joint-training" />
-            <el-option label="联合国际竞赛" value="international-competition" />
-            <el-option label="师资交流互访" value="faculty-exchange" />
-            <el-option label="学生短期技能提升" value="short-term-skills" />
-            <el-option label="综合项目共建" value="comprehensive-project" />
+            <el-option label="海外实训室共建" value="overseas_training_room" />
+            <el-option label="人才联合培养" value="talent_training" />
+            <el-option label="联合国际竞赛" value="international_competition" />
+            <el-option label="师资交流互访" value="faculty_exchange" />
+            <el-option label="学生短期技能提升" value="student_skills" />
+            <el-option label="综合项目共建" value="comprehensive_project" />
             <el-option label="其他" value="other" />
           </el-select>
         </el-form-item>
@@ -301,12 +301,12 @@
               <el-upload
                 class="logo-uploader"
                 :show-file-list="false"
-                :on-success="handleLogoSuccess"
                 :before-upload="beforeLogoUpload"
+                :on-change="handleLogoChange"
                 action="#"
                 :auto-upload="false"
               >
-                <img v-if="currentSchool.logo" :src="currentSchool.logo" class="logo" />
+                <img v-if="currentSchool.logoUrl" :src="getImageUrl(currentSchool.logoUrl)" class="logo" />
                 <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
               </el-upload>
             </el-form-item>
@@ -318,6 +318,7 @@
                 list-type="picture-card"
                 :on-preview="handlePictureCardPreview"
                 :on-remove="handleRemove"
+                :on-change="handlePhotosChange"
                 action="#"
                 :auto-upload="false"
               >
@@ -339,12 +340,18 @@
     <!-- 查看详情对话框 -->
     <el-dialog v-model="showViewModal" title="高校详情" width="600px">
       <div v-if="viewingSchool" class="school-detail">
+        <!-- Logo显示 -->
+        <div v-if="viewingSchool.logo" style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px;">
+          <img :src="getImageUrl(viewingSchool.logo)" :alt="viewingSchool.name + ' Logo'"
+               style="max-width: 200px; max-height: 100px; object-fit: contain; border: 1px solid #ddd; border-radius: 8px;" />
+        </div>
+        
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="高校名称">{{ viewingSchool.name }}</el-descriptions-item>
-          <el-descriptions-item label="英文名称">{{ viewingSchool.englishName }}</el-descriptions-item>
-          <el-descriptions-item label="详细地址">{{ viewingSchool.address }}</el-descriptions-item>
-          <el-descriptions-item label="高校类型">{{ getSchoolTypeText(viewingSchool.type) }}</el-descriptions-item>
-          <el-descriptions-item label="地理位置">{{ viewingSchool.location || '未知' }}</el-descriptions-item>
+          <el-descriptions-item label="高校名称">{{ viewingSchool.name || '无信息' }}</el-descriptions-item>
+          <el-descriptions-item label="英文名称">{{ viewingSchool.englishName || '无信息' }}</el-descriptions-item>
+          <el-descriptions-item label="详细地址">{{ viewingSchool.address || '无信息' }}</el-descriptions-item>
+          <el-descriptions-item label="高校类型">{{ getSchoolTypeText(viewingSchool.type) || '无信息' }}</el-descriptions-item>
+          <el-descriptions-item label="地理位置">{{ viewingSchool.location || '无信息' }}</el-descriptions-item>
           <el-descriptions-item label="入盟状态">
             <el-tag :type="viewingSchool.allianceStatus === 'joined' ? 'success' : 'info'">
               {{ viewingSchool.allianceStatus === 'joined' ? '已入盟' : '未入盟' }}
@@ -354,55 +361,69 @@
             <el-link v-if="viewingSchool.website" :href="viewingSchool.website" target="_blank" type="primary">
               {{ viewingSchool.website }}
             </el-link>
-            <span v-else>未提供</span>
+            <span v-else>无信息</span>
           </el-descriptions-item>
         </el-descriptions>
 
         <el-divider content-position="left">学校介绍</el-divider>
-        <div v-if="viewingSchool.description" class="detail-section">
-          <p><strong>高校简介：</strong>{{ viewingSchool.description }}</p>
-        </div>
-        <div v-if="viewingSchool.departments" class="detail-section">
-          <p><strong>院系介绍：</strong>{{ viewingSchool.departments }}</p>
-        </div>
-        <div v-if="viewingSchool.majors" class="detail-section">
-          <p><strong>主要专业：</strong>{{ viewingSchool.majors }}</p>
-        </div>
-        <div v-if="viewingSchool.cooperationMajors" class="detail-section">
-          <p><strong>合作专业：</strong>{{ viewingSchool.cooperationMajors }}</p>
+        <div class="info-section">
+          <div class="info-content">
+            <div class="info-item">
+              <i class="fas fa-info-circle"></i>
+              <span><strong>高校简介：</strong>{{ viewingSchool.description || '无信息' }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-building"></i>
+              <span><strong>院系介绍：</strong>{{ viewingSchool.departments || '无信息' }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-graduation-cap"></i>
+              <span><strong>主要专业：</strong>{{ viewingSchool.majors || '无信息' }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-handshake"></i>
+              <span><strong>合作专业：</strong>{{ viewingSchool.cooperationMajors || '无信息' }}</span>
+            </div>
+          </div>
         </div>
 
         <el-divider content-position="left">合作需求</el-divider>
-        <div v-if="viewingSchool.cooperationNeeds" class="detail-section">
-          <p><strong>合作需求：</strong>{{ viewingSchool.cooperationNeeds }}</p>
-        </div>
-        <div v-if="viewingSchool.cooperationDetails" class="detail-section">
-          <p><strong>需求详细内容：</strong>{{ viewingSchool.cooperationDetails }}</p>
+        <div class="info-section">
+          <div class="info-content">
+            <div class="info-item">
+              <i class="fas fa-bullseye"></i>
+              <span><strong>合作需求：</strong>{{ getCooperationNeedsText(viewingSchool.cooperationNeeds || '') || '无信息' }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-clipboard-list"></i>
+              <span><strong>需求详细内容：</strong>{{ viewingSchool.cooperationDetails || '无信息' }}</span>
+            </div>
+          </div>
         </div>
 
         <el-divider content-position="left">联系信息</el-divider>
-        <div v-if="viewingSchool.contactName" class="contact-section">
+        <div class="contact-section">
           <!-- 联系信息显示 -->
           <div class="contact-info">
-            <div class="contact-item" v-if="viewingSchool.contactName">
+            <div class="contact-item">
               <i class="fas fa-user"></i>
-              <span><strong>联系人：</strong>{{ viewingSchool.contactName }}</span>
+              <span><strong>联系人：</strong>{{ viewingSchool.contactName || '无信息' }}</span>
             </div>
-            <div class="contact-item" v-if="viewingSchool.contactPosition">
+            <div class="contact-item">
               <i class="fas fa-briefcase"></i>
-              <span><strong>职位：</strong>{{ viewingSchool.contactPosition }}</span>
+              <span><strong>职位：</strong>{{ viewingSchool.contactPosition || '无信息' }}</span>
             </div>
-            <div class="contact-item" v-if="viewingSchool.contactPhone">
+            <div class="contact-item">
               <i class="fas fa-phone"></i>
-              <span><strong>电话：</strong>{{ viewingSchool.contactPhone }}</span>
+              <span><strong>电话：</strong>{{ viewingSchool.contactPhone || '无信息' }}</span>
             </div>
-            <div class="contact-item" v-if="viewingSchool.contactEmail">
+            <div class="contact-item">
               <i class="fas fa-envelope"></i>
-              <span><strong>邮箱：</strong>{{ viewingSchool.contactEmail }}</span>
+              <span><strong>邮箱：</strong>{{ viewingSchool.contactEmail || '无信息' }}</span>
             </div>
-            <div class="contact-item" v-if="viewingSchool.contactAddress">
+            <div class="contact-item">
               <i class="fas fa-map-marker-alt"></i>
-              <span><strong>地址：</strong>{{ viewingSchool.contactAddress }}</span>
+              <span><strong>地址：</strong>{{ viewingSchool.contactAddress || '无信息' }}</span>
             </div>
           </div>
         </div>
@@ -435,8 +456,8 @@ interface IndonesiaSchool {
   name: string
   englishName: string
   address: string
-  type: 'national-undergraduate' | 'private-undergraduate' | 'national-polytechnic' | 'private-polytechnic'
-  allianceStatus: 'joined' | 'not-joined'
+  type: 'national_undergraduate' | 'private_undergraduate' | 'national_polytechnic' | 'private_polytechnic'
+  allianceStatus: 'joined' | 'not_joined'
   website?: string
   location?: string
   description?: string
@@ -461,8 +482,8 @@ interface NewIndonesiaSchool {
   name: string
   englishName: string
   address: string
-  type: 'national-undergraduate' | 'private-undergraduate' | 'national-polytechnic' | 'private-polytechnic'
-  allianceStatus: 'joined' | 'not-joined'
+  type: 'national_undergraduate' | 'private_undergraduate' | 'national_polytechnic' | 'private_polytechnic'
+  allianceStatus: 'joined' | 'not_joined'
   website: string
   location: string
   description: string
@@ -476,7 +497,8 @@ interface NewIndonesiaSchool {
   contactPhone: string
   contactEmail: string
   contactAddress: string
-  logo: string
+  logoUrl: string
+  photos: string[]
 }
 
 const adminAuthStore = useAdminAuthStore()
@@ -512,8 +534,8 @@ const currentSchool = ref<NewIndonesiaSchool>({
   name: '',
   englishName: '',
   address: '',
-  type: 'national-undergraduate',
-  allianceStatus: 'not-joined',
+  type: 'national_undergraduate',
+  allianceStatus: 'not_joined',
   website: '',
   location: '',
   description: '',
@@ -527,7 +549,8 @@ const currentSchool = ref<NewIndonesiaSchool>({
   contactPhone: '',
   contactEmail: '',
   contactAddress: '',
-  logo: ''
+  logoUrl: '',
+  photos: []
 })
 
 /**
@@ -614,19 +637,28 @@ const loadSchools = async () => {
     
     if (response && response.records) {
       console.log('✅ 成功获取数据，记录数:', response.records.length)
+      console.log('🔍 第一条记录的详细数据:', response.records[0]) // 添加调试日志查看数据结构
+      
+      // 专门调试majorPrograms和cooperationPrograms字段
+      if (response.records.length > 0) {
+        const firstRecord = response.records[0]
+        console.log('🔍 majorPrograms字段:', firstRecord.majorPrograms, '类型:', typeof firstRecord.majorPrograms)
+        console.log('🔍 cooperationPrograms字段:', firstRecord.cooperationPrograms, '类型:', typeof firstRecord.cooperationPrograms)
+      }
+      
       schools.value = response.records.map((item: any) => ({
         id: item.id,
         name: item.name,
         englishName: item.englishName || '',
         address: item.address || '',
-        type: item.schoolNature || 'national-undergraduate',
-        allianceStatus: item.allianceStatus || 'not-joined',
+        type: item.schoolNature || 'national_undergraduate',
+        allianceStatus: item.allianceStatus || 'not_joined',
         website: item.website || '',
         location: item.location || 'java',
         description: item.description || '',
-        departments: item.departments || '',
-        majors: item.majors || '',
-        cooperationMajors: item.cooperationMajors || '',
+        departments: item.departmentIntroduction || '', // 从后端的departmentIntroduction字段映射
+        majors: item.majorPrograms || '', // 直接使用字符串
+        cooperationMajors: item.cooperationPrograms || '', // 直接使用字符串
         cooperationNeeds: item.cooperationNeeds || '',
         cooperationDetails: item.cooperationNeedsDetail || '',
         contactName: item.contactName || '',
@@ -651,7 +683,7 @@ const loadSchools = async () => {
         name: '印度尼西亚大学',
         englishName: 'University of Indonesia',
         address: '印度尼西亚雅加达德波克市',
-        type: 'national-undergraduate',
+        type: 'national_undergraduate',
         allianceStatus: 'joined',
         website: 'https://www.ui.ac.id',
         location: 'java',
@@ -659,41 +691,48 @@ const loadSchools = async () => {
         departments: '医学院、工程学院、法学院、经济学院等',
         majors: '医学、工程、法律、经济、社会科学',
         cooperationMajors: '国际商务、工程技术、医学研究',
-        cooperationNeeds: 'joint-training',
+        cooperationNeeds: 'talent_training',
         cooperationDetails: '希望在工程技术和医学研究领域开展深度合作',
         contactName: 'Dr. Ahmad Sutanto',
         contactPosition: '国际合作部主任',
         contactPhone: '+62-21-7863479',
         contactEmail: 'international@ui.ac.id',
-        contactAddress: 'Kampus UI Depok, Jawa Barat 16424'
+        contactAddress: 'Kampus UI Depok, Jawa Barat 16424',
+        photos: [
+          'https://example.com/ui-campus1.jpg',
+          'https://example.com/ui-campus2.jpg'
+        ]
       },
       {
         id: 2,
         name: '万隆理工学院',
         englishName: 'Bandung Institute of Technology',
         address: '印度尼西亚西爪哇省万隆市',
-        type: 'national-polytechnic',
-        allianceStatus: 'not-joined',
+        type: 'national_polytechnic',
+        allianceStatus: 'not_joined',
         website: 'https://www.itb.ac.id',
         location: 'java',
         description: '印尼顶尖的理工科大学，在工程和技术领域享有盛誉。',
         departments: '工程学院、科学学院、艺术设计学院',
         majors: '土木工程、机械工程、电气工程、计算机科学',
         cooperationMajors: '工程技术、工业设计',
-        cooperationNeeds: 'overseas-training',
+        cooperationNeeds: 'overseas_training_room',
         cooperationDetails: '希望建立海外实训基地，提升学生实践能力',
         contactName: 'Prof. Siti Rahayu',
         contactPosition: '副校长',
         contactPhone: '+62-22-2500935',
         contactEmail: 'intl@itb.ac.id',
-        contactAddress: 'Jl. Ganesha 10, Bandung 40132'
+        contactAddress: 'Jl. Ganesha 10, Bandung 40132',
+        photos: [
+          'https://example.com/itb-campus1.jpg'
+        ]
       },
       {
         id: 3,
         name: '加札马达大学',
         englishName: 'Gadjah Mada University',
         address: '印度尼西亚日惹特区',
-        type: 'national-undergraduate',
+        type: 'national_undergraduate',
         allianceStatus: 'joined',
         website: 'https://www.ugm.ac.id',
         location: 'java',
@@ -701,13 +740,14 @@ const loadSchools = async () => {
         departments: '文学院、社会政治学院、经济商业学院、农业学院',
         majors: '文学、政治学、经济学、农业科学',
         cooperationMajors: '国际关系、农业技术',
-        cooperationNeeds: 'faculty-exchange',
+        cooperationNeeds: 'faculty_exchange',
         cooperationDetails: '希望开展师资交流项目，提升教学质量',
         contactName: 'Dr. Bambang Wijaya',
         contactPosition: '国际事务处长',
         contactPhone: '+62-274-588688',
         contactEmail: 'oia@ugm.ac.id',
-        contactAddress: 'Bulaksumur, Yogyakarta 55281'
+        contactAddress: 'Bulaksumur, Yogyakarta 55281',
+        photos: []
       }
     ]
   }
@@ -715,22 +755,37 @@ const loadSchools = async () => {
 
 const getSchoolTypeText = (type: string) => {
   const typeMap: Record<string, string> = {
+    // 新的统一枚举值
+    'public': '公立大学',
+    'private': '私立大学',
+    'vocational': '职业学院',
+    'technical': '技术学院',
+    // 保留旧的枚举值以兼容旧数据（连字符格式）
     'national-undergraduate': '国立本科',
     'private-undergraduate': '私立本科',
     'national-polytechnic': '国立理工',
-    'private-polytechnic': '私立理工'
+    'private-polytechnic': '私立理工',
+    // 添加后端数据库实际使用的下划线格式
+    'national_undergraduate': '国立本科',
+    'private_undergraduate': '私立本科',
+    'national_polytechnic': '国立理工',
+    'private_polytechnic': '私立理工'
   }
   return typeMap[type] || type
 }
 
 const getTypeTagType = (type: string) => {
-  const typeMap: Record<string, string> = {
-    'national-undergraduate': 'success',
-    'private-undergraduate': '',
-    'national-polytechnic': 'warning',
-    'private-polytechnic': 'info'
+  // 支持新旧枚举值的标签类型映射
+  if (type === 'public' || type === 'national-undergraduate' || type === 'national_undergraduate') {
+    return 'success'
+  } else if (type === 'private' || type === 'private-undergraduate' || type === 'private_undergraduate') {
+    return 'warning'
+  } else if (type === 'technical' || type === 'national-polytechnic' || type === 'national_polytechnic') {
+    return 'info'
+  } else if (type === 'vocational' || type === 'private-polytechnic' || type === 'private_polytechnic') {
+    return 'danger'
   }
-  return typeMap[type] || ''
+  return 'info'
 }
 
 const searchSchools = () => {
@@ -767,7 +822,32 @@ const editSchool = (school: IndonesiaSchool) => {
     contactPhone: school.contactPhone || '',
     contactEmail: school.contactEmail || '',
     contactAddress: school.contactAddress || '',
-    logo: school.logo || ''
+    logoUrl: school.logo || '',
+    photos: school.photos ? (typeof school.photos === 'string' ? JSON.parse(school.photos) : school.photos) : []
+  }
+  // 加载学校照片到上传组件
+  let photosArray = []
+  if (school.photos) {
+    if (typeof school.photos === 'string') {
+      try {
+        photosArray = JSON.parse(school.photos)
+      } catch (e) {
+        photosArray = []
+      }
+    } else if (Array.isArray(school.photos)) {
+      photosArray = school.photos
+    }
+  }
+  
+  if (photosArray.length > 0) {
+    photosList.value = photosArray.map((url: string, index: number) => ({
+      uid: `photo-${index}`,
+      name: `photo-${index}.jpg`,
+      status: 'done',
+      url: url
+    }))
+  } else {
+    photosList.value = []
   }
   showAddModal.value = true
 }
@@ -786,12 +866,175 @@ const clearFilters = () => {
 
 // 文件上传处理
 const handleLogoSuccess: UploadProps['onSuccess'] = (response, uploadFile) => {
-  // 如果之前有blob URL，先清理
-  if (currentSchool.value.logo && currentSchool.value.logo.startsWith('blob:')) {
-    URL.revokeObjectURL(currentSchool.value.logo)
-  }
-  currentSchool.value.logo = URL.createObjectURL(uploadFile.raw!)
+  // handleLogoSuccess不再需要处理URL，因为handleLogoChange已经处理了
+  // 这里只是Element Plus上传组件的成功回调，实际的URL设置在handleLogoChange中完成
 }
+
+const handleLogoChange: UploadProps['onChange'] = async (uploadFile) => {
+  console.log('=== Logo上传事件触发 ===')
+  console.log('uploadFile对象:', uploadFile)
+  console.log('uploadFile.raw存在:', !!uploadFile.raw)
+  console.log('uploadFile状态:', uploadFile.status)
+  console.log('当前currentSchool.logoUrl:', currentSchool.value.logoUrl)
+  
+  if (uploadFile.raw) {
+    try {
+      // 创建FormData对象
+      const formData = new FormData()
+      formData.append('file', uploadFile.raw)
+      formData.append('directory', 'school-logos')
+      
+      console.log('准备上传Logo文件:', uploadFile.raw.name)
+      console.log('文件大小:', uploadFile.raw.size)
+      console.log('文件类型:', uploadFile.raw.type)
+      
+      // 获取管理员认证头信息
+      const adminAuthStore = useAdminAuthStore()
+      const headers: Record<string, string> = {}
+      
+      if (adminAuthStore.adminToken) {
+        headers['Authorization'] = `Bearer ${adminAuthStore.adminToken}`
+      }
+      
+      console.log('发送上传请求...')
+      
+      // 上传文件到服务器
+      const response = await fetch('http://localhost:8080/api/files/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData
+      })
+      
+      console.log('Logo上传响应状态:', response.status)
+      console.log('响应头:', response.headers)
+      
+      if (response.ok) {
+        const result = await response.json()
+        console.log('Logo上传响应数据:', result)
+        
+        if (result.code === 200) {
+          // 更新logo URL为服务器返回的路径
+          const oldLogoUrl = currentSchool.value.logoUrl
+          
+          // 处理服务器返回的数据格式
+          let logoUrl = ''
+          if (typeof result.data === 'string') {
+            logoUrl = result.data
+          } else if (result.data && typeof result.data === 'object') {
+            // 如果返回的是对象，优先使用fileUrl，其次使用filePath
+            logoUrl = result.data.fileUrl || result.data.filePath || ''
+          }
+          
+          currentSchool.value.logoUrl = logoUrl
+          
+          console.log('Logo上传成功!')
+          console.log('旧logoUrl:', oldLogoUrl)
+          console.log('服务器返回数据:', result.data)
+          console.log('处理后的logoUrl:', logoUrl)
+          console.log('更新后currentSchool.logoUrl:', currentSchool.value.logoUrl)
+          console.log('currentSchool对象:', JSON.stringify(currentSchool.value, null, 2))
+          
+          ElMessage.success('Logo上传成功')
+        } else {
+          throw new Error(result.message || '上传失败')
+        }
+      } else {
+        const errorText = await response.text()
+        console.error('上传失败响应:', errorText)
+        throw new Error('上传失败')
+      }
+    } catch (error) {
+      console.error('Logo上传失败:', error)
+      ElMessage.error('Logo上传失败，请重试')
+    }
+  } else {
+    console.log('uploadFile.raw不存在，跳过上传')
+  }
+}
+
+/**
+ * 处理学校照片文件上传
+ */
+const handlePhotosChange = async (uploadFile: any, fileList: any[]) => {
+  console.log('=== 照片上传事件触发 ===')
+  console.log('uploadFile对象:', uploadFile)
+  console.log('fileList:', fileList)
+  console.log('uploadFile.raw存在:', !!uploadFile.raw)
+  
+  if (!uploadFile.raw) {
+    console.log('uploadFile.raw不存在，跳过上传')
+    return
+  }
+  
+  const formData = new FormData()
+  formData.append('file', uploadFile.raw)
+  formData.append('directory', 'school-photos')
+  
+  console.log('准备上传照片文件:', uploadFile.raw.name)
+  
+  try {
+    const response = await fetch('http://localhost:8080/api/files/upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${adminAuthStore.adminToken}`
+      },
+      body: formData
+    })
+    
+    console.log('照片上传响应状态:', response.status)
+    
+    if (response.ok) {
+      const result = await response.json()
+      console.log('照片上传响应数据:', result)
+      
+      if (result.code === 200) {
+        // 处理服务器返回的数据格式
+        let photoUrl = ''
+        if (typeof result.data === 'string') {
+          photoUrl = result.data
+        } else if (result.data && typeof result.data === 'object') {
+          // 如果返回的是对象，优先使用fileUrl，其次使用filePath
+          photoUrl = result.data.fileUrl || result.data.filePath || ''
+        }
+        
+        console.log('处理后的photoUrl:', photoUrl)
+        
+        // 更新文件列表中对应文件的URL
+        const index = photosList.value.findIndex(item => item.uid === uploadFile.uid)
+        if (index !== -1) {
+          photosList.value[index].url = photoUrl
+          console.log('更新现有文件URL，索引:', index)
+        } else {
+          // 如果找不到对应的文件，添加新的文件项
+          photosList.value.push({
+            uid: uploadFile.uid,
+            name: uploadFile.name,
+            status: 'done',
+            url: photoUrl
+          })
+          console.log('添加新文件到列表')
+        }
+        
+        // 同步更新currentSchool.photos数组
+        currentSchool.value.photos = photosList.value
+          .filter(item => item.url && item.url.length > 0)
+          .map(item => item.url)
+        
+        console.log('更新后的photosList:', photosList.value)
+        console.log('更新后的currentSchool.photos:', currentSchool.value.photos)
+        
+        ElMessage.success('照片上传成功')
+       } else {
+         ElMessage.error(result.message || '照片上传失败')
+       }
+     } else {
+       ElMessage.error('照片上传失败')
+     }
+   } catch (error) {
+     console.error('照片上传失败:', error)
+     ElMessage.error('照片上传失败')
+   }
+ }
 
 const beforeLogoUpload: UploadProps['beforeUpload'] = (rawFile) => {
   if (rawFile.type !== 'image/jpeg' && rawFile.type !== 'image/png') {
@@ -804,8 +1047,25 @@ const beforeLogoUpload: UploadProps['beforeUpload'] = (rawFile) => {
   return true
 }
 
+// 图片路径处理函数
+const getImageUrl = (relativePath: string | null | undefined) => {
+  if (!relativePath || typeof relativePath !== 'string') return ''
+  if (relativePath.startsWith('http') || relativePath.startsWith('blob:')) {
+    return relativePath
+  }
+  return `/api/files/${relativePath}`
+}
+
 const handleRemove: UploadProps['onRemove'] = (uploadFile, uploadFiles) => {
   // 处理图片移除
+  const index = photosList.value.findIndex(item => item.uid === uploadFile.uid)
+  if (index > -1) {
+    photosList.value.splice(index, 1)
+    // 同步更新currentSchool.photos数组
+    currentSchool.value.photos = photosList.value
+      .filter(item => item.url && item.url.length > 0)
+      .map(item => item.url)
+  }
 }
 
 const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
@@ -816,73 +1076,128 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
 const saveSchool = async () => {
   if (!schoolFormRef.value) return
   
-  await schoolFormRef.value.validate((valid) => {
+  await schoolFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
+        const adminAuthStore = useAdminAuthStore()
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': adminAuthStore.adminToken ? `Bearer ${adminAuthStore.adminToken}` : ''
+        }
+
+        // 准备要发送的数据
+        const schoolData = {
+          name: currentSchool.value.name,
+          englishName: currentSchool.value.englishName,
+          address: currentSchool.value.address,
+          schoolNature: currentSchool.value.type, // 后端字段名是schoolNature
+          allianceStatus: currentSchool.value.allianceStatus,
+          website: currentSchool.value.website,
+          location: currentSchool.value.location,
+          description: currentSchool.value.description,
+          departmentIntroduction: currentSchool.value.departments, // 院系介绍
+          majorPrograms: currentSchool.value.majors && currentSchool.value.majors.trim() 
+            ? currentSchool.value.majors.trim() 
+            : '', // 主要专业 - 直接发送字符串
+          cooperationPrograms: currentSchool.value.cooperationMajors && currentSchool.value.cooperationMajors.trim() 
+            ? currentSchool.value.cooperationMajors.trim() 
+            : '', // 合作专业 - 直接发送字符串
+          cooperationNeeds: currentSchool.value.cooperationNeeds,
+          cooperationNeedsDetail: currentSchool.value.cooperationDetails,
+          contactName: currentSchool.value.contactName,
+          contactPosition: currentSchool.value.contactPosition,
+          contactPhone: currentSchool.value.contactPhone,
+          contactEmail: currentSchool.value.contactEmail,
+          contactAddress: currentSchool.value.contactAddress,
+          logoUrl: typeof currentSchool.value.logoUrl === 'string' ? currentSchool.value.logoUrl : '',
+          photos: JSON.stringify(currentSchool.value.photos || []) // 将数组转换为JSON字符串
+        }
+
         if (editingSchool.value) {
-          // 编辑现有高校
-          const school = schools.value.find(s => s.id === editingSchool.value!.id)
-          if (school) {
-            Object.assign(school, {
-              name: currentSchool.value.name,
-              englishName: currentSchool.value.englishName,
-              address: currentSchool.value.address,
-              type: currentSchool.value.type,
-              allianceStatus: currentSchool.value.allianceStatus,
-              website: currentSchool.value.website,
-              location: currentSchool.value.location,
-              description: currentSchool.value.description,
-              departments: currentSchool.value.departments,
-              majors: currentSchool.value.majors,
-              cooperationMajors: currentSchool.value.cooperationMajors,
-              cooperationNeeds: currentSchool.value.cooperationNeeds,
-              cooperationDetails: currentSchool.value.cooperationDetails,
-              contactName: currentSchool.value.contactName,
-              contactPosition: currentSchool.value.contactPosition,
-              contactPhone: currentSchool.value.contactPhone,
-              contactEmail: currentSchool.value.contactEmail,
-              contactAddress: currentSchool.value.contactAddress,
-              logo: currentSchool.value.logo
-            })
+          // 编辑现有高校 - 调用后端更新API
+          const response = await fetch(`http://localhost:8080/api/schools/indonesia/${editingSchool.value.id}`, {
+            method: 'PUT',
+            headers: headers,
+            body: JSON.stringify(schoolData)
+          })
+
+          if (response.ok) {
+            const result = await response.json()
+            if (result.code === 200) {
+              // 更新本地数据
+              const school = schools.value.find(s => s.id === editingSchool.value!.id)
+              if (school) {
+                Object.assign(school, {
+                    name: currentSchool.value.name,
+                    englishName: currentSchool.value.englishName,
+                    address: currentSchool.value.address,
+                    type: currentSchool.value.type,
+                    allianceStatus: currentSchool.value.allianceStatus,
+                    website: currentSchool.value.website,
+                    location: currentSchool.value.location,
+                    description: currentSchool.value.description,
+                    departments: currentSchool.value.departments,
+                    majors: currentSchool.value.majors,
+                    cooperationMajors: currentSchool.value.cooperationMajors,
+                    cooperationNeeds: currentSchool.value.cooperationNeeds,
+                    cooperationDetails: currentSchool.value.cooperationDetails,
+                    contactName: currentSchool.value.contactName,
+                    contactPosition: currentSchool.value.contactPosition,
+                    contactPhone: currentSchool.value.contactPhone,
+                    contactEmail: currentSchool.value.contactEmail,
+                    contactAddress: currentSchool.value.contactAddress,
+                    logo: currentSchool.value.logoUrl,
+                    photos: currentSchool.value.photos
+                  })
+              }
+              ElMessage.success('高校信息更新成功')
+            } else {
+              throw new Error(result.message || '更新失败')
+            }
+          } else {
+            throw new Error('网络请求失败')
           }
-          ElMessage.success('高校信息更新成功')
         } else {
-          // 添加新高校
-          const newId = Math.max(...schools.value.map(s => s.id)) + 1
-          const newSchoolItem: IndonesiaSchool = {
-            id: newId,
-            name: currentSchool.value.name,
-            englishName: currentSchool.value.englishName,
-            address: currentSchool.value.address,
-            type: currentSchool.value.type,
-            allianceStatus: currentSchool.value.allianceStatus,
-            website: currentSchool.value.website,
-            location: currentSchool.value.location,
-            description: currentSchool.value.description,
-            departments: currentSchool.value.departments,
-            majors: currentSchool.value.majors,
-            cooperationMajors: currentSchool.value.cooperationMajors,
-            cooperationNeeds: currentSchool.value.cooperationNeeds,
-            cooperationDetails: currentSchool.value.cooperationDetails,
-            contactName: currentSchool.value.contactName,
-            contactPosition: currentSchool.value.contactPosition,
-            contactPhone: currentSchool.value.contactPhone,
-            contactEmail: currentSchool.value.contactEmail,
-            contactAddress: currentSchool.value.contactAddress,
-            logo: currentSchool.value.logo
+          // 添加新高校 - 调用后端创建API
+          console.log('准备提交的学校数据:', schoolData)
+        
+        const response = await fetch('http://localhost:8080/api/schools/indonesia', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(schoolData)
+          })
+
+          if (response.ok) {
+            const result = await response.json()
+            if (result.code === 200) {
+              // 后端创建成功，重新加载数据列表
+              await loadSchools()
+              ElMessage.success('高校添加成功')
+            } else {
+              throw new Error(result.message || '添加失败')
+            }
+          } else {
+            throw new Error('网络请求失败')
           }
-          schools.value.unshift(newSchoolItem)
-          ElMessage.success('高校添加成功')
         }
         
         // 重置表单
         resetForm()
         showAddModal.value = false
       } catch (error) {
-        ElMessage.error('保存失败')
+        console.error('保存失败:', error)
+        ElMessage.error(`保存失败: ${error instanceof Error ? error.message : '未知错误'}`)
       }
     }
   })
+}
+
+/**
+ * 打开添加学校对话框
+ */
+const openAddModal = () => {
+  resetForm()
+  showAddModal.value = true
 }
 
 const resetForm = () => {
@@ -890,8 +1205,8 @@ const resetForm = () => {
     name: '',
     englishName: '',
     address: '',
-    type: 'national-undergraduate',
-    allianceStatus: 'not-joined',
+    type: 'national_undergraduate',
+    allianceStatus: 'not_joined',
     website: '',
     location: '',
     description: '',
@@ -905,7 +1220,8 @@ const resetForm = () => {
     contactPhone: '',
     contactEmail: '',
     contactAddress: '',
-    logo: ''
+    logoUrl: '',
+    photos: []
   }
   editingSchool.value = null
   photosList.value = []
@@ -1065,6 +1381,24 @@ const checkAdminAccess = async () => {
 
 
 /**
+ * 获取合作需求的中文显示文本
+ * @param {string} needs - 合作需求的英文标识
+ * @returns {string} 对应的中文显示文本
+ */
+const getCooperationNeedsText = (needs: string): string => {
+  const map: Record<string, string> = {
+    'overseas_training_room': '海外实训室共建',
+    'talent_training': '人才联合培养',
+    'international_competition': '国际技能比赛',
+    'faculty_exchange': '师资交流',
+    'student_skills': '学生技能',
+    'comprehensive_project': '综合项目',
+    'other': '其他'
+  }
+  return map[needs] || needs
+}
+
+/**
  * 组件挂载时的初始化操作
  */
 onMounted(async () => {
@@ -1162,5 +1496,87 @@ onMounted(async () => {
 
 .dialog-footer {
   text-align: right;
+}
+
+/* 联系信息样式 */
+.contact-section {
+  margin: 16px 0;
+}
+
+.contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 8px 0;
+}
+
+.contact-item i {
+  width: 16px;
+  color: #6c757d;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.contact-item span {
+  color: #495057;
+}
+
+.contact-item strong {
+  color: #212529;
+  margin-right: 4px;
+}
+
+/* 信息展示样式 */
+.info-section {
+  margin: 16px 0;
+}
+
+.info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 8px 0;
+}
+
+.info-item i {
+  width: 16px;
+  color: #6c757d;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.info-item span {
+  color: #495057;
+  flex: 1;
+}
+
+.info-item strong {
+  color: #212529;
+  margin-right: 4px;
 }
 </style>

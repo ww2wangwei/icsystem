@@ -91,9 +91,17 @@
           <el-button type="success" @click="exportMembers" :icon="Download">
             导出数据
           </el-button>
-          <el-button type="info" @click="showImportMemberModal = true" :icon="Upload">
+          <el-button type="info" @click="triggerFileInput" :icon="Upload">
             导入数据
           </el-button>
+          <!-- 隐藏的文件输入元素 -->
+          <input 
+            ref="fileInput" 
+            type="file" 
+            accept=".xlsx,.xls" 
+            style="display: none" 
+            @change="handleFileSelect"
+          />
           <el-button type="primary" @click="downloadMemberTemplate" :icon="Download" :loading="templateDownloading">
             下载模板
           </el-button>
@@ -554,23 +562,15 @@
 
         <el-divider content-position="left">联系人信息</el-divider>
 
-        <el-row :gutter="20">
-          <el-col :span="8">
-            <el-form-item label="项目负责人" prop="contactName">
-              <el-input v-model="newProject.contactName" placeholder="请输入负责人姓名" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="newProject.contactPhone" placeholder="请输入联系电话" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="newProject.contactEmail" placeholder="请输入联系邮箱" type="email" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+        <el-form-item label="项目负责人" prop="contactName">
+          <el-input v-model="newProject.contactName" placeholder="请输入负责人姓名" />
+        </el-form-item>
+        <el-form-item label="联系电话" prop="contactPhone">
+          <el-input v-model="newProject.contactPhone" placeholder="请输入联系电话" />
+        </el-form-item>
+        <el-form-item label="联系邮箱" prop="contactEmail">
+          <el-input v-model="newProject.contactEmail" placeholder="请输入联系邮箱" type="email" />
+        </el-form-item>
       </el-form>
 
       <template #footer>
@@ -694,76 +694,63 @@
     <el-dialog
       v-model="showViewProjectModal"
       title="项目详情"
-      width="600px"
+      width="800px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      class="project-detail-dialog"
     >
       <div v-if="currentProject" class="project-detail">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="项目名称" :span="2">{{ currentProject.projectName || currentProject.name }}</el-descriptions-item>
-          <el-descriptions-item label="项目编号" v-if="currentProject.projectCode">{{ currentProject.projectCode }}</el-descriptions-item>
+          <el-descriptions-item label="项目描述" :span="2" v-if="currentProject.description">
+            <div class="project-description">{{ currentProject.description }}</div>
+          </el-descriptions-item>
           <el-descriptions-item label="项目类型">{{ getProjectTypeText(currentProject.projectType || currentProject.type) }}</el-descriptions-item>
           <el-descriptions-item label="项目状态">
             <span class="status-badge" :class="getProjectStatusClass(currentProject.projectStatus || currentProject.status || 'planning')">
               {{ getProjectStatusText(currentProject.projectStatus || currentProject.status || 'planning') }}
             </span>
           </el-descriptions-item>
-          <el-descriptions-item label="项目优先级" v-if="currentProject.priority">
-            <el-tag :type="getPriorityTagType(currentProject.priority)">{{ getPriorityText(currentProject.priority) }}</el-tag>
-          </el-descriptions-item>
           <el-descriptions-item label="开始日期">{{ formatDate(currentProject.startDate) }}</el-descriptions-item>
           <el-descriptions-item label="结束日期">{{ formatDate(currentProject.endDate) }}</el-descriptions-item>
-          <el-descriptions-item label="项目进度" v-if="currentProject.progress !== undefined">
-            <el-progress :percentage="currentProject.progress || 0" :stroke-width="8" />
+          <el-descriptions-item label="项目编号">{{ currentProject.projectCode || '暂无' }}</el-descriptions-item>
+          <el-descriptions-item label="项目优先级">
+            <el-tag v-if="currentProject.priority" :type="getPriorityTagType(currentProject.priority)">{{ getPriorityText(currentProject.priority) }}</el-tag>
+            <span v-else>暂无</span>
           </el-descriptions-item>
-          <el-descriptions-item label="项目预算" v-if="currentProject.budget">
-             ¥{{ formatBudgetDetailed(currentProject.budget) }}
+          <el-descriptions-item label="项目预算">
+             <span v-if="currentProject.budget">¥{{ formatBudgetDetailed(currentProject.budget) }}</span>
+             <span v-else>暂无</span>
            </el-descriptions-item>
-           <el-descriptions-item label="实际花费" v-if="currentProject.actualCost">
-             ¥{{ formatBudgetDetailed(currentProject.actualCost) }}
+           <el-descriptions-item label="实际花费">
+             <span v-if="currentProject.actualCost">¥{{ formatBudgetDetailed(currentProject.actualCost) }}</span>
+             <span v-else>暂无</span>
            </el-descriptions-item>
-          <el-descriptions-item label="牵头单位" v-if="currentProject.leadOrganization">{{ currentProject.leadOrganization }}</el-descriptions-item>
-          <el-descriptions-item label="参与单位" v-if="currentProject.participatingOrganizations || currentProject.participants">
-            {{ currentProject.participatingOrganizations || currentProject.participants }}
+          <el-descriptions-item label="牵头单位">{{ currentProject.leadOrganization || '暂无' }}</el-descriptions-item>
+          <el-descriptions-item label="项目进度">
+            <el-progress v-if="currentProject.progress !== undefined" :percentage="currentProject.progress || 0" :stroke-width="8" />
+            <span v-else>暂无</span>
           </el-descriptions-item>
-          <el-descriptions-item label="项目负责人" v-if="currentProject.contactName">{{ currentProject.contactName }}</el-descriptions-item>
-          <el-descriptions-item label="联系电话" v-if="currentProject.contactPhone">{{ currentProject.contactPhone }}</el-descriptions-item>
-          <el-descriptions-item label="联系邮箱" v-if="currentProject.contactEmail">{{ currentProject.contactEmail }}</el-descriptions-item>
-          <el-descriptions-item label="项目目标" :span="2" v-if="currentProject.objectives">
-            <div class="project-objectives">{{ currentProject.objectives }}</div>
+          <el-descriptions-item label="参与单位" :span="2">
+            {{ currentProject.participatingOrganizations || currentProject.participants || '暂无' }}
           </el-descriptions-item>
-          <el-descriptions-item label="项目描述" :span="2" v-if="currentProject.description">
-            <div class="project-description">{{ currentProject.description }}</div>
+          <el-descriptions-item label="项目目标" :span="2">
+            <div v-if="currentProject.objectives" class="project-objectives">{{ currentProject.objectives }}</div>
+            <span v-else>暂无</span>
           </el-descriptions-item>
-          <el-descriptions-item label="项目成果" :span="2" v-if="currentProject.achievements">
-            <div class="project-achievements">{{ currentProject.achievements }}</div>
+          <el-descriptions-item label="项目成果" :span="2">
+            <div v-if="currentProject.achievements" class="project-achievements">{{ currentProject.achievements }}</div>
+            <span v-else>暂无</span>
           </el-descriptions-item>
         </el-descriptions>
-        
-        <!-- 项目附件部分 -->
-        <div class="attachment-section">
-          <h4 class="attachment-title">项目附件</h4>
-          
-          <div v-if="currentProject.attachments && currentProject.attachments.length > 0" class="attachment-list">
-            <div v-for="(attachment, index) in currentProject.attachments" :key="index" class="attachment-item">
-              <div class="attachment-info">
-                <el-icon><Document /></el-icon>
-                <span class="attachment-name">{{ attachment.name }}</span>
-                <span class="attachment-type">({{ getFileTypeLabel(attachment.type) }})</span>
-              </div>
-              <div class="attachment-actions">
-                <el-button type="primary" size="small" @click="previewAttachment(attachment)">
-                  预览
-                </el-button>
-                <el-button type="success" size="small" @click="downloadAttachment(attachment)">
-                  下载
-                </el-button>
-              </div>
-            </div>
-          </div>
-          
-          <div v-else class="no-attachments">
-            暂无附件
-          </div>
-        </div>
+
+        <!-- 联系人信息 -->
+        <el-divider content-position="left">联系人信息</el-divider>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="项目负责人">{{ currentProject.contactName || '暂无' }}</el-descriptions-item>
+          <el-descriptions-item label="联系电话">{{ currentProject.contactPhone || '暂无' }}</el-descriptions-item>
+          <el-descriptions-item label="联系邮箱" :span="2">{{ currentProject.contactEmail || '暂无' }}</el-descriptions-item>
+        </el-descriptions>
       </div>
 
       <template #footer>
@@ -917,42 +904,16 @@
 
         <el-divider content-position="left">联系人信息</el-divider>
 
-        <el-row :gutter="20">
-          <el-col :span="8">
-            <el-form-item label="项目负责人" prop="contactName">
-              <el-input v-model="editingProject.contactName" placeholder="请输入负责人姓名" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="editingProject.contactPhone" placeholder="请输入联系电话" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="editingProject.contactEmail" placeholder="请输入联系邮箱" type="email" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        
-        <!-- 附件上传部分 -->
-        <el-form-item label="项目附件">
-          <el-upload
-            class="upload-demo"
-            action="#"
-            :http-request="handleFileUpload"
-            :file-list="fileList"
-            :on-remove="handleFileRemove"
-            :before-upload="beforeFileUpload"
-            multiple
-          >
-            <el-button type="primary">点击上传</el-button>
-            <template #tip>
-              <div class="el-upload__tip">
-                支持上传PDF、Word、Excel、PPT等文件，单个文件不超过10MB
-              </div>
-            </template>
-          </el-upload>
+        <el-form-item label="项目负责人" prop="contactName">
+          <el-input v-model="editingProject.contactName" placeholder="请输入负责人姓名" />
+        </el-form-item>
+
+        <el-form-item label="联系电话" prop="contactPhone">
+          <el-input v-model="editingProject.contactPhone" placeholder="请输入联系电话" />
+        </el-form-item>
+
+        <el-form-item label="联系邮箱" prop="contactEmail">
+          <el-input v-model="editingProject.contactEmail" placeholder="请输入联系邮箱" type="email" />
         </el-form-item>
       </el-form>
 
@@ -1180,7 +1141,14 @@ const projectRules = {
   ],
   progress: [
     { required: false, message: '请输入项目进度', trigger: 'blur' },
-    { type: 'number', min: 0, max: 100, message: '进度必须在0-100之间', trigger: 'blur' }
+    {
+      type: 'number',
+      min: 0,
+      max: 100,
+      message: '进度必须在0-100之间',
+      trigger: 'blur',
+      transform: (value) => Number(value)
+    }
   ],
   contactName: [
     { required: false, message: '请输入项目负责人姓名', trigger: 'blur' },
@@ -1245,6 +1213,11 @@ const projectCurrentPage = ref(1)
 const itemsPerPage = ref(5)
 const memberCountryFilter = ref('')
 const projectTypeFilter = ref('')
+
+// 搜索和筛选相关
+const selectedAllianceId = ref(1) // 默认联盟ID
+const memberSearchName = ref('')
+const memberStatusFilter = ref('')
 
 // 导入/导出相关
 const memberUploadRef = ref(null)
@@ -1469,11 +1442,23 @@ const handleProjectFilter = () => {
 const saveAllianceInfo = async () => {
   if (!allianceFormRef.value) return
   
-  await allianceFormRef.value.validate((valid) => {
+  await allianceFormRef.value.validate(async (valid) => {
     if (valid) {
-      allianceInfo.value = { ...editingAlliance.value }
-      showAllianceModal.value = false
-      ElMessage.success('联盟信息保存成功')
+      try {
+        // 调用API更新联盟信息
+        await allianceApi.updateAlliance(editingAlliance.value.id.toString(), editingAlliance.value)
+        
+        // 更新本地数据
+        allianceInfo.value = { ...editingAlliance.value }
+        showAllianceModal.value = false
+        ElMessage.success('联盟信息保存成功')
+        
+        // 重新加载联盟数据
+        await loadAllianceData()
+      } catch (error) {
+        console.error('保存联盟信息失败:', error)
+        ElMessage.error('保存联盟信息失败，请重试')
+      }
     }
   })
 }
@@ -1481,49 +1466,67 @@ const saveAllianceInfo = async () => {
 const addMember = async () => {
   if (!memberFormRef.value) return
   
-  await memberFormRef.value.validate((valid) => {
+  await memberFormRef.value.validate(async (valid) => {
     if (valid) {
-      const member = {
-        id: Date.now(),
-        ...newMember.value,
-        joinDate: newMember.value.joinDate || new Date().toISOString().split('T')[0]
+      try {
+        // 准备提交数据，映射字段名
+        const memberData = {
+          allianceId: 1, // 默认联盟ID，实际应该从当前联盟获取
+          memberName: newMember.value.name,
+          memberType: newMember.value.type,
+          description: newMember.value.description,
+          logoUrl: newMember.value.logoUrl,
+          website: newMember.value.website,
+          joinDate: newMember.value.joinDate || new Date().toISOString().split('T')[0],
+          memberStatus: newMember.value.status || 'active'
+        }
+        
+        // 调用API添加成员
+        await allianceApi.addAllianceMember('1', memberData)
+        
+        // API调用成功，执行后续操作
+        await loadMembersData()
+        
+        resetMemberForm()
+        showAddMemberModal.value = false
+        ElMessage.success('成员添加成功')
+      } catch (error) {
+        console.error('添加成员失败:', error)
+        ElMessage.error(error.message || '添加成员失败，请重试')
       }
-      members.value.push(member)
-      resetMemberForm()
-      showAddMemberModal.value = false
-      ElMessage.success('成员添加成功')
     }
   })
 }
 
+/**
+ * @description 添加新项目
+ * @returns {Promise<void>}
+ */
 const addProject = async () => {
-  if (!projectFormRef.value) return
-  
-  await projectFormRef.value.validate((valid) => {
+  if (!projectFormRef.value) return;
+
+  await projectFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
-        const project = {
-          id: Date.now(),
-          ...newProject.value,
-          status: 'active'
+        await allianceApi.createAllianceProject('1', newProject.value); // 假设 allianceId 为 '1'
+        ElMessage.success('项目添加成功');
+
+        resetProjectForm();
+        showAddProjectModal.value = false;
+
+        try {
+          await loadProjectsData(); // Re-fetch projects to show the new one
+        } catch (fetchError) {
+          console.error('刷新项目列表失败:', fetchError);
+          ElMessage.error('刷新项目列表失败，请手动刷新');
         }
-        
-        // 添加到项目列表
-        projects.value.push(project)
-        
-        resetProjectForm()
-        showAddProjectModal.value = false
-        ElMessage.success('项目添加成功')
-        
-        // 强制重新计算分页数据
-        projectCurrentPage.value = 1
-      } catch (error) {
-        console.error('添加项目失败:', error)
-        ElMessage.error('添加项目失败，请重试')
+      } catch (createError) {
+        console.error('添加项目失败:', createError);
+        ElMessage.error('添加项目失败，请重试');
       }
     }
-  })
-}
+  });
+};
 
 // 关闭模态框方法
 const closeAllianceModal = () => {
@@ -1858,7 +1861,7 @@ const loadMembersData = async () => {
     // 并行加载成员列表和统计数据
     const [membersResponse, statsData] = await Promise.all([
       allianceApi.getAllianceMembers('1', { current: 1, size: 1000 }), // 获取所有成员列表
-      publicApi.getAllianceStats() // 获取统计数据
+      allianceApi.getAllianceMemberStatistics('1', false) // 获取联盟成员统计数据
     ])
     
     console.log('成员API响应:', membersResponse)
@@ -1885,16 +1888,29 @@ const loadMembersData = async () => {
     
     // 处理统计数据
     if (statsData) {
-      stats.value.totalMembers = statsData.totalMembers || members.value.length
-      stats.value.chinaUniversities = statsData.chinaUniversities || 0
-      stats.value.indonesiaUniversities = statsData.indoUniversities || statsData.indonesiaUniversities || 0
-      stats.value.companies = statsData.chinaCompanies || statsData.companies || 0
+      console.log('统计API原始响应:', statsData)
+      
+      // 根据后端返回的数据结构进行映射
+      stats.value.totalMembers = statsData.totalCount || 0
+      
+      // 处理typeStats数据
+      if (statsData.typeStats) {
+        stats.value.chinaUniversities = statsData.typeStats.china_university || 0
+        stats.value.indonesiaUniversities = statsData.typeStats.indonesia_university || 0
+        stats.value.companies = statsData.typeStats.china_company || 0
+      } else {
+        // 如果没有typeStats，尝试直接从根级别获取
+        stats.value.chinaUniversities = statsData.chinaUniversities || 0
+        stats.value.indonesiaUniversities = statsData.indoUniversities || statsData.indonesiaUniversities || 0
+        stats.value.companies = statsData.chinaCompanies || statsData.companies || 0
+      }
       
       console.log('从API获取的统计数据:', {
         总成员数: stats.value.totalMembers,
         中国高校: stats.value.chinaUniversities,
         印尼高校: stats.value.indonesiaUniversities,
-        中资企业: stats.value.companies
+        中资企业: stats.value.companies,
+        原始typeStats: statsData.typeStats
       })
     } else {
       // 如果统计API失败，回退到本地计算
@@ -1940,9 +1956,19 @@ const loadProjectsData = async () => {
         projectStatus: project.projectStatus || project.status || 'active',
         status: project.projectStatus || project.status || 'active', // 兼容性字段
         budget: project.budget,
+        actualCost: project.actualCost, // 实际花费
         participants: project.participants || [],
+        participatingOrganizations: project.participatingOrganizations, // 参与单位
         attachments: project.attachments || [],
-        progress: project.progress || 0
+        progress: project.progress || 0,
+        projectCode: project.projectCode, // 项目编号
+        priority: project.priority, // 项目优先级
+        leadOrganization: project.leadOrganization, // 牵头单位
+        objectives: project.objectives, // 项目目标
+        achievements: project.achievements, // 项目成果
+        contactName: project.contactName, // 项目负责人
+        contactPhone: project.contactPhone, // 联系电话
+        contactEmail: project.contactEmail // 联系邮箱
       }))
       
       console.log('处理后的项目数据:', projects.value)
@@ -2067,6 +2093,7 @@ const getStatusClass = (status) => {
 const getProjectStatusText = (status) => {
   const statusMap = {
     active: '进行中',
+    in_progress: '进行中',
     planning: '规划中',
     completed: '已完成',
     paused: '已暂停',
@@ -2078,6 +2105,7 @@ const getProjectStatusText = (status) => {
 const getProjectStatusClass = (status) => {
   const classMap = {
     active: 'project-status-active',
+    in_progress: 'project-status-active',
     planning: 'project-status-planning',
     completed: 'project-status-completed',
     paused: 'project-status-paused',
@@ -2152,6 +2180,7 @@ const getStatusTagType = (status) => {
 const getProjectStatusTagType = (status) => {
   const statusMap = {
     'active': 'success',
+    'in_progress': 'success',
     'planning': 'warning',
     'completed': 'primary',
     'paused': 'info',
@@ -2301,7 +2330,16 @@ const downloadAttachment = (attachment) => {
 const exportMembers = async () => {
   try {
     loading.value = true
-    const response = await allianceApi.exportMembers()
+    
+    // 构建查询参数
+    const params = {
+      allianceId: selectedAllianceId.value || undefined,
+      name: memberSearchName.value || undefined,
+      type: memberCountryFilter.value || undefined,
+      status: memberStatusFilter.value || undefined
+    }
+    
+    const response = await allianceApi.exportMembers(params)
     
     // 创建下载链接
     const blob = new Blob([response.data], {
@@ -2352,6 +2390,75 @@ const downloadMemberTemplate = async () => {
   }
 }
 
+// 触发文件选择
+const triggerFileInput = () => {
+  const fileInput = document.querySelector('input[type="file"]')
+  if (fileInput) {
+    fileInput.click()
+  }
+}
+
+// 处理文件选择
+const handleFileSelect = async (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+  
+  // 验证文件类型
+  const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
+                  file.type === 'application/vnd.ms-excel'
+  if (!isExcel) {
+    ElMessage.error('只能上传Excel文件！')
+    return
+  }
+  
+  // 验证文件大小
+  const isLt10M = file.size / 1024 / 1024 < 10
+  if (!isLt10M) {
+    ElMessage.error('文件大小不能超过10MB！')
+    return
+  }
+  
+  // 直接执行导入
+  try {
+    loading.value = true
+    
+    const formData = new FormData()
+    formData.append('file', file)
+    
+    const response = await allianceApi.importMembers(formData)
+    
+    console.log('handleFileSelect - 完整响应数据:', response)
+    
+    // 检查响应数据是否包含必要字段
+    if (response && typeof response.successCount !== 'undefined' && typeof response.errorCount !== 'undefined') {
+      const { successCount, errorCount } = response
+      console.log('handleFileSelect - 解析的数据:', { successCount, errorCount })
+      
+      if (errorCount === 0) {
+        ElMessage.success('导入成功！')
+        console.log('handleFileSelect - 显示导入成功消息')
+      } else if (successCount > 0) {
+        ElMessage.warning(`部分导入成功！成功 ${successCount} 条，失败 ${errorCount} 条`)
+        console.log('handleFileSelect - 显示部分成功消息')
+      } else {
+        ElMessage.error('导入失败！')
+        console.log('handleFileSelect - 显示导入失败消息')
+      }
+      await loadMembersData() // 刷新列表
+    } else {
+      console.log('handleFileSelect - 响应格式不正确或失败')
+      ElMessage.error('导入失败，响应格式不正确')
+    }
+  } catch (error) {
+    console.error('导入失败:', error)
+    ElMessage.error('导入失败，请稍后重试')
+  } finally {
+    loading.value = false
+    // 清空文件输入
+    event.target.value = ''
+  }
+}
+
 const beforeMemberUpload = (file) => {
   const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
                   file.type === 'application/vnd.ms-excel'
@@ -2379,28 +2486,52 @@ const handleMemberImport = async (options) => {
     
     const response = await allianceApi.importMembers(formData)
     
-    if (response.success) {
+    console.log('完整响应数据:', response)
+    
+    // 根据后端R类结构，成功时code为200，数据在data字段中
+    if (response && response.code === 200 && response.data) {
+      const { successCount, errorCount, errors } = response.data
+      
+      console.log('解析的数据:', { successCount, errorCount, errors })
+      
+      // 判断导入结果类型
+      const isSuccess = successCount > 0
+      const hasErrors = errorCount > 0
+      
+      console.log('导入结果调试:', { successCount, errorCount, isSuccess, hasErrors })
+      
       importResult.value = {
-        title: '导入完成',
-        type: 'success',
-        successCount: response.data.successCount,
-        failCount: response.data.failCount,
-        errors: response.data.errors || []
+        title: isSuccess ? (hasErrors ? '导入部分成功' : '导入完成') : '导入失败',
+        type: isSuccess ? (hasErrors ? 'warning' : 'success') : 'error',
+        successCount: successCount || 0,
+        failCount: errorCount || 0,
+        errors: errors || []
       }
       
       // 刷新成员列表
-      await loadMembers()
+      await loadMembersData()
       
-      ElMessage.success(`导入完成！成功：${response.data.successCount}条，失败：${response.data.failCount}条`)
+      // 显示相应的消息
+      if (isSuccess && !hasErrors) {
+        console.log('应该显示成功消息')
+        ElMessage.success('导入成功！')
+      } else if (isSuccess && hasErrors) {
+        console.log('应该显示警告消息')
+        ElMessage.warning(`导入完成！成功：${successCount} 条，失败：${errorCount} 条`)
+      } else {
+        console.log('应该显示失败消息')
+        ElMessage.error('导入失败！')
+      }
     } else {
+      console.log('响应格式不正确:', response)
       importResult.value = {
         title: '导入失败',
         type: 'error',
         successCount: 0,
         failCount: 0,
-        errors: [response.message || '导入失败']
+        errors: [response?.message || '导入失败']
       }
-      ElMessage.error(response.message || '导入失败')
+      ElMessage.error(response?.message || '导入失败')
     }
   } catch (error) {
     console.error('导入失败:', error)
@@ -3319,6 +3450,17 @@ onUnmounted(() => {
 /* 项目详情样式 */
 .project-detail {
   padding: 20px;
+}
+
+/* 项目详情对话框样式 */
+:deep(.project-detail-dialog .el-dialog__body) {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+:deep(.project-detail-dialog .el-dialog) {
+  max-height: 90vh;
 }
 
 .project-objectives,

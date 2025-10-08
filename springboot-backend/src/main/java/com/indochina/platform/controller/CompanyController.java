@@ -158,7 +158,7 @@ public class CompanyController {
      * 更新企业信息
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyServiceImpl.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> updateCompany(@PathVariable Long id, @Valid @RequestBody Company company) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         
@@ -178,7 +178,7 @@ public class CompanyController {
      * 删除企业
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyServiceImpl.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> deleteCompany(@PathVariable Long id) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         
@@ -216,7 +216,7 @@ public class CompanyController {
      * 转移企业所有权
      */
     @PutMapping("/{id}/transfer")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @companyServiceImpl.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> transferOwnership(
             @PathVariable Long id,
             @RequestParam Long newOwnerId) {

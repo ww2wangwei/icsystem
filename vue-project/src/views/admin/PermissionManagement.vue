@@ -339,6 +339,53 @@ const getStatusTag = (status: number) => {
 }
 
 /**
+ * 将后端权限实体映射为前端 Permission 类型
+ * @param raw 后端返回的单条权限数据对象
+ * @returns 映射后的前端 Permission 类型对象
+ */
+const mapPermissionFromBackend = (raw: any): Permission => {
+  const typeValue = (() => {
+    const t = raw.permissionType ?? raw.type
+    if (typeof t === 'number') {
+      return t === 1 ? 'menu' : t === 2 ? 'button' : 'api'
+    }
+    if (typeof t === 'string') {
+      if (t === 'menu' || t === 'button' || t === 'api') return t
+      // 兼容可能的字符串数字
+      if (t === '1') return 'menu'
+      if (t === '2') return 'button'
+      if (t === '3') return 'api'
+    }
+    return 'menu'
+  })()
+
+  const path =
+    raw.path ?? raw.apiUrl ?? raw.menuUrl ?? raw.componentPath ?? raw.resourceUrl ?? null
+
+  const method = raw.method ?? raw.httpMethod ?? null
+
+  const name = raw.name ?? raw.permissionName ?? ''
+  const code = raw.code ?? raw.permissionCode ?? ''
+
+  return {
+    id: raw.id,
+    createTime: raw.createTime ?? '',
+    updateTime: raw.updateTime ?? '',
+    createBy: raw.createBy ?? null,
+    updateBy: raw.updateBy ?? null,
+    isDeleted: raw.isDeleted ?? 0,
+    name,
+    code,
+    description: raw.description ?? null,
+    type: typeValue as 'menu' | 'button' | 'api',
+    parentId: raw.parentId ?? null,
+    path,
+    method,
+    status: raw.status ?? 1
+  }
+}
+
+/**
  * 加载权限列表
  */
 const loadPermissions = async () => {
@@ -364,7 +411,7 @@ const loadPermissions = async () => {
     
     // 响应拦截器已经提取了data字段，所以response就是分页数据
     if (response && typeof response === 'object') {
-      permissions.value = response.records || []
+      permissions.value = (response.records || []).map(mapPermissionFromBackend)
       pagination.total = response.total || 0
       pagination.pages = response.pages || 1
       console.log('权限列表加载成功:', permissions.value.length, '条记录')
@@ -461,13 +508,19 @@ const submitPermissionForm = async () => {
  */
 const addPermission = async () => {
   try {
+    // 兼容后端字段
     const createRequest = {
       name: newPermission.value.permissionName,
       code: newPermission.value.permissionCode,
       type: newPermission.value.permissionType === 1 ? 'menu' as const : 
             newPermission.value.permissionType === 2 ? 'button' as const : 'api' as const,
       description: newPermission.value.description,
-      path: newPermission.value.resourceUrl
+      path: newPermission.value.resourceUrl,
+      // 以防后端仍按旧字段接收
+      permissionName: newPermission.value.permissionName,
+      permissionCode: newPermission.value.permissionCode,
+      permissionType: newPermission.value.permissionType,
+      resourceUrl: newPermission.value.resourceUrl
     }
     const response = await permissionApi.createPermission(createRequest)
     if (response) {
@@ -488,6 +541,7 @@ const addPermission = async () => {
  */
 const updatePermission = async () => {
   try {
+    // 兼容后端字段
     const updateRequest = {
       id: editingPermissionId.value!,
       name: newPermission.value.permissionName,
@@ -495,7 +549,12 @@ const updatePermission = async () => {
       type: newPermission.value.permissionType === 1 ? 'menu' as const : 
             newPermission.value.permissionType === 2 ? 'button' as const : 'api' as const,
       description: newPermission.value.description,
-      path: newPermission.value.resourceUrl
+      path: newPermission.value.resourceUrl,
+      // 以防后端仍按旧字段接收
+      permissionName: newPermission.value.permissionName,
+      permissionCode: newPermission.value.permissionCode,
+      permissionType: newPermission.value.permissionType,
+      resourceUrl: newPermission.value.resourceUrl
     }
     const response = await permissionApi.updatePermission(updateRequest)
     if (response) {

@@ -266,6 +266,20 @@ public class AllianceMemberController {
     }
 
     /**
+     * 获取联盟成员公开统计信息（无需认证）
+     * 用于前台产教联盟页面显示成员统计数据
+     */
+    @GetMapping("/public/statistics")
+    public R<Object> getPublicStatistics(
+            @RequestParam(required = false, defaultValue = "1") Long allianceId) {
+        
+        // 公开接口，不需要用户认证，传入null作为currentUserId
+        Object statistics = memberService.getStatistics(allianceId, null, false);
+        
+        return R.success(statistics);
+    }
+
+    /**
      * 检查联盟成员权限
      */
     @GetMapping("/{id}/permission")

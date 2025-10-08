@@ -92,7 +92,7 @@
         <el-table-column prop="userId" label="用户ID" width="80" />
         <el-table-column prop="username" label="用户名" min-width="120" />
         <el-table-column prop="realName" label="真实姓名" min-width="100" />
-        <el-table-column width="120">
+        <el-table-column label="用户类型" width="120">
           <template #default="scope">
             <el-tag :type="scope.row.userType === 'admin' || scope.row.userType === 'super_admin' ? 'danger' : 'primary'">
               {{ getUserTypeLabel(scope.row.userType) }}
@@ -355,6 +355,62 @@ const transformUserRoleToDisplay = (userRole: UserRole): UserRoleDisplay => {
   }
 }
 
+// 增强显示数据的缓存，避免重复请求
+const userCache = new Map<number, User>()
+const roleCache = new Map<number, Role>()
+
+/**
+ * 根据用户角色记录补全显示所需字段
+ * 功能：当分页记录中缺少 user 或 role 的详细信息时，动态加载并缓存，确保表格完整展示
+ * 参数：
+ * - userRole: 后端返回的用户角色关联记录
+ * 返回：Promise<UserRoleDisplay> 补全后的前端显示对象
+ */
+const enrichUserRoleRecord = async (userRole: UserRole): Promise<UserRoleDisplay> => {
+  // 基础转换（包含默认值）
+  const display = transformUserRoleToDisplay(userRole)
+
+  // 补全用户信息
+  if (!userRole.user || !userRole.user.username) {
+    let user = userCache.get(userRole.userId)
+    if (!user) {
+      try {
+        user = await userApi.getUserById(userRole.userId)
+        userCache.set(userRole.userId, user)
+      } catch (e) {
+        console.warn('获取用户信息失败，使用默认值:', userRole.userId, e)
+      }
+    }
+    if (user) {
+      display.username = user.username
+      display.realName = user.realName
+      display.userType = user.userType
+    }
+  }
+
+  // 补全角色信息
+  if (!userRole.role || !userRole.role.name) {
+    let role = roleCache.get(userRole.roleId) || allRoles.value.find(r => r.id === userRole.roleId)
+    if (!role) {
+      try {
+        role = await roleApi.getRoleById(userRole.roleId)
+        roleCache.set(userRole.roleId, role)
+      } catch (e) {
+        console.warn('获取角色信息失败，使用默认值:', userRole.roleId, e)
+      }
+    } else {
+      // 确保缓存中存在
+      roleCache.set(userRole.roleId, role)
+    }
+    if (role) {
+      display.roleName = role.name
+      display.roleDescription = role.description || ''
+    }
+  }
+
+  return display
+}
+
 /**
  * 加载用户角色关系列表
  */
@@ -380,8 +436,9 @@ const loadUserRoles = async () => {
     console.log('API响应数据:', response)
     
     if (response && response.records) {
-      // 转换UserRole[]为UserRoleDisplay[]
-      userRoles.value = response.records.map(transformUserRoleToDisplay)
+      // 转换并补全显示数据
+      const enriched = await Promise.all(response.records.map(enrichUserRoleRecord))
+      userRoles.value = enriched
       pagination.total = response.total || 0
       pagination.pages = response.pages || 1
       console.log('用户角色关系列表加载成功:', userRoles.value.length, '条记录')
@@ -411,6 +468,9 @@ const loadAllRoles = async () => {
     const response = await roleApi.getAllRoles()
     if (response && Array.isArray(response)) {
       allRoles.value = response
+      // 刷新角色缓存，便于快速映射显示
+      roleCache.clear()
+      response.forEach(r => roleCache.set(r.id, r))
       console.log('角色列表加载成功:', allRoles.value.length, '个角色')
     } else {
       console.warn('角色API响应数据格式异常:', response)

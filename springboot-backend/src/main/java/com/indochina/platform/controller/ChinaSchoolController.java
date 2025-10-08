@@ -175,7 +175,7 @@ public class ChinaSchoolController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> updateSchool(@PathVariable Long id, @Valid @RequestBody ChinaSchool school) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         
@@ -192,7 +192,7 @@ public class ChinaSchoolController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> deleteSchool(@PathVariable Long id) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         
@@ -224,7 +224,7 @@ public class ChinaSchoolController {
     }
 
     @PutMapping("/{id}/transfer")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, @SecurityUtils.getCurrentUserId())")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SUPER_ADMIN') or @chinaSchoolService.hasPermission(#id, T(com.indochina.platform.security.SecurityUtils).getCurrentUserId())")
     public R<Void> transferOwnership(
             @PathVariable Long id,
             @RequestParam Long newOwnerId) {

@@ -46,6 +46,28 @@ public class IndonesiaSchool extends BaseEntity {
     private String logoUrl;
 
     /**
+     * 学校照片URL列表(JSON格式存储)
+     */
+    private String photos;
+
+    /**
+     * 院系介绍
+     */
+    private String departmentIntroduction;
+
+    /**
+     * 主要专业(逗号分隔的字符串)
+     */
+    @TableField(value = "major_programs")
+    private String majorPrograms;
+
+    /**
+     * 合作专业(逗号分隔的字符串)
+     */
+    @TableField(value = "cooperation_programs")
+    private String cooperationPrograms;
+
+    /**
      * 官网地址
      */
     @Size(max = 200, message = "官网地址长度不能超过200个字符")

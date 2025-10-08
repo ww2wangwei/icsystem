@@ -21,6 +21,10 @@ spring:
     time-zone: GMT+8
     serialization:
       write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
   # Redis配置
   data:
     redis:
@@ -34,6 +38,13 @@ spring:
           max-idle: 8
           min-idle: 0
           max-wait: -1ms
+
+# 文件上传配置
+file:
+  upload:
+    path: uploads
+  access:
+    url: http://localhost:8080/api/files
 
 mybatis-plus:
   type-aliases-package: com.indochina.platform.entity

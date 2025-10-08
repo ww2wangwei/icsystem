@@ -220,6 +220,7 @@ public class DataDesensitizationUtils {
         target.setEnglishName(source.getEnglishName());
         target.setDescription(source.getDescription());
         target.setLogoUrl(source.getLogoUrl());
+        target.setPhotos(source.getPhotos()); // 添加photos字段复制
         target.setWebsite(source.getWebsite());
         target.setSchoolNature(source.getSchoolNature());
         target.setCooperationNeeds(source.getCooperationNeeds());

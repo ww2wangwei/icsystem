@@ -22,10 +22,11 @@
               :show-file-list="false"
               :on-success="handleLogoSuccess"
               :before-upload="beforeLogoUpload"
+              :on-change="handleLogoChange"
               action="#"
               :auto-upload="false"
             >
-              <img v-if="settings.systemLogo" :src="settings.systemLogo" class="logo" />
+              <img v-if="settings.systemLogo" :src="getImageUrl(settings.systemLogo)" class="logo" />
               <el-icon v-else class="logo-uploader-icon"><Plus /></el-icon>
             </el-upload>
             <div class="upload-hint">支持PNG、JPG格式，建议尺寸200x200像素，文件大小不超过2MB</div>
@@ -109,15 +110,96 @@ const configsPagination = ref({
 })
 
 // 文件上传处理
-function handleLogoSuccess(response, uploadFile) {
-  // 如果之前有blob URL，先清理
-  if (settings.value.systemLogo && settings.value.systemLogo.startsWith('blob:')) {
-    URL.revokeObjectURL(settings.value.systemLogo)
-  }
-  settings.value.systemLogo = URL.createObjectURL(uploadFile.raw)
+const handleLogoSuccess = (response, uploadFile) => {
+  // handleLogoSuccess不再需要处理URL，因为handleLogoChange已经处理了
+  // 这里只是Element Plus上传组件的成功回调，实际的URL设置在handleLogoChange中完成
 }
 
-function beforeLogoUpload(rawFile) {
+const handleLogoChange = async (uploadFile) => {
+  console.log('=== 系统Logo上传事件触发 ===')
+  console.log('uploadFile对象:', uploadFile)
+  console.log('uploadFile.raw存在:', !!uploadFile.raw)
+  console.log('uploadFile状态:', uploadFile.status)
+  console.log('当前systemLogo:', settings.value.systemLogo)
+  
+  if (uploadFile.raw) {
+    try {
+      // 创建FormData对象
+      const formData = new FormData()
+      formData.append('file', uploadFile.raw)
+      formData.append('directory', 'system-logos')
+      
+      console.log('准备上传系统Logo文件:', uploadFile.raw.name)
+      console.log('文件大小:', uploadFile.raw.size)
+      console.log('文件类型:', uploadFile.raw.type)
+      
+      // 获取管理员认证头信息
+      const headers = {}
+      
+      if (adminAuthStore.adminToken) {
+        headers['Authorization'] = `Bearer ${adminAuthStore.adminToken}`
+      }
+      
+      console.log('发送上传请求...')
+      
+      // 上传文件到服务器
+      const response = await fetch('http://localhost:8080/api/files/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData
+      })
+      
+      console.log('系统Logo上传响应状态:', response.status)
+      
+      if (response.ok) {
+        const result = await response.json()
+        console.log('系统Logo上传响应数据:', result)
+        
+        if (result.code === 200) {
+          // 处理服务器返回的数据格式
+          let logoUrl = ''
+          if (result.data && result.data.fileUrl) {
+            logoUrl = result.data.fileUrl
+          } else if (result.data && typeof result.data === 'string') {
+            logoUrl = result.data
+          } else if (typeof result === 'string') {
+            logoUrl = result
+          }
+          
+          console.log('解析得到的Logo URL:', logoUrl)
+          
+          if (logoUrl) {
+            // 如果之前有blob URL，先清理
+            if (settings.value.systemLogo && settings.value.systemLogo.startsWith('blob:')) {
+              URL.revokeObjectURL(settings.value.systemLogo)
+            }
+            
+            // 设置新的Logo URL
+            settings.value.systemLogo = logoUrl
+            console.log('系统Logo URL已更新:', settings.value.systemLogo)
+            ElMessage.success('系统Logo上传成功')
+          } else {
+            throw new Error('服务器返回的Logo URL为空')
+          }
+        } else {
+          console.error('上传失败，服务器返回:', result)
+          ElMessage.error(result.message || '系统Logo上传失败')
+        }
+      } else {
+        const errorText = await response.text()
+        console.error('上传失败响应:', errorText)
+        throw new Error('上传失败')
+      }
+    } catch (error) {
+      console.error('系统Logo上传失败:', error)
+      ElMessage.error('系统Logo上传失败，请重试')
+    }
+  } else {
+    console.log('uploadFile.raw不存在，跳过上传')
+  }
+}
+
+const beforeLogoUpload = (rawFile) => {
   if (rawFile.type !== 'image/jpeg' && rawFile.type !== 'image/png') {
     ElMessage.error('Logo必须是JPG或PNG格式!')
     return false
@@ -126,6 +208,15 @@ function beforeLogoUpload(rawFile) {
     return false
   }
   return true
+}
+
+// 图片路径处理函数
+const getImageUrl = (relativePath) => {
+  if (!relativePath || typeof relativePath !== 'string') return ''
+  if (relativePath.startsWith('http') || relativePath.startsWith('blob:')) {
+    return relativePath
+  }
+  return `/api/files/${relativePath}`
 }
 
 
@@ -231,13 +322,13 @@ const saveSettings = async () => {
     
     if (configsToUpdate.length > 0) {
       await systemApi.batchUpdateConfigs(configsToUpdate)
-      // 设置已保存
+      ElMessage.success('系统设置保存成功！')
     } else {
-      // 没有找到可更新的配置项
+      ElMessage.warning('没有找到可更新的配置项')
     }
   } catch (error) {
     console.error('保存设置失败:', error)
-    // 保存设置失败处理
+    ElMessage.error('保存设置失败，请稍后重试')
   }
 }
 

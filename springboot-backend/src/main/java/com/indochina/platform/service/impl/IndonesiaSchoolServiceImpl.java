@@ -31,11 +31,48 @@ import java.util.stream.Collectors;
  * 印尼高校业务逻辑实现类
  */
 @Slf4j
-@Service
+@Service("indonesiaSchoolService")
 @RequiredArgsConstructor
 public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolMapper, IndonesiaSchool> implements IndonesiaSchoolService {
 
     private final UserService userService;
+
+    @Override
+    public List<IndonesiaSchool> getAllSchools(String name, String schoolNature, String cooperationNeeds, 
+                                              String location, String allianceStatus, Boolean ownerOnly, 
+                                              Long currentUserId, Boolean maskSensitive) {
+        
+        LambdaQueryWrapper<IndonesiaSchool> wrapper = new LambdaQueryWrapper<>();
+        
+        // 基本条件查询
+        wrapper.like(StringUtils.hasText(name), IndonesiaSchool::getName, name)
+               .eq(StringUtils.hasText(schoolNature), IndonesiaSchool::getSchoolNature, schoolNature)
+               .eq(StringUtils.hasText(cooperationNeeds), IndonesiaSchool::getCooperationNeeds, cooperationNeeds)
+               .eq(StringUtils.hasText(location), IndonesiaSchool::getLocation, location)
+               .eq(StringUtils.hasText(allianceStatus), IndonesiaSchool::getAllianceStatus, allianceStatus);
+        
+        // 数据权限控制
+        if (ownerOnly != null && ownerOnly && currentUserId != null) {
+            // 只查询自己拥有的数据
+            wrapper.and(w -> w.eq(IndonesiaSchool::getOwnerUserId, currentUserId)
+                             .or()
+                             .eq(IndonesiaSchool::getCreateBy, currentUserId));
+        }
+        
+        // 排序
+        wrapper.orderByDesc(IndonesiaSchool::getCreateTime);
+        
+        List<IndonesiaSchool> result = this.list(wrapper);
+        
+        // 敏感信息脱敏
+        if (maskSensitive != null && maskSensitive) {
+            result = result.stream()
+                    .map(school -> maskSensitiveInfo(school, currentUserId))
+                    .collect(Collectors.toList());
+        }
+        
+        return result;
+    }
 
     @Override
     public IPage<IndonesiaSchool> getSchoolPage(Page<IndonesiaSchool> page, String name, String schoolNature,
@@ -134,11 +171,27 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
             throw new AccessDeniedException("您没有权限修改此高校信息");
         }
         
+        // 规范化可能导致数据库 JSON 字段错误的值
+        if (school.getPhotos() != null && school.getPhotos().trim().isEmpty()) {
+            school.setPhotos(null);
+        }
+        if (school.getMajorPrograms() != null && school.getMajorPrograms().trim().isEmpty()) {
+            school.setMajorPrograms(null);
+        }
+        if (school.getCooperationPrograms() != null && school.getCooperationPrograms().trim().isEmpty()) {
+            school.setCooperationPrograms(null);
+        }
+        
         // 设置更新信息
         school.setUpdateBy(currentUserId);
         school.setUpdateTime(LocalDateTime.now());
         
-        return this.updateById(school);
+        try {
+            return this.updateById(school);
+        } catch (Exception e) {
+            log.error("更新印尼高校失败，ID: {}，错误: {}", school.getId(), e.getMessage(), e);
+            throw e;
+        }
     }
 
     @Override
@@ -314,6 +367,7 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
         maskedSchool.setEnglishName(school.getEnglishName());
         maskedSchool.setDescription(school.getDescription());
         maskedSchool.setLogoUrl(school.getLogoUrl());
+        maskedSchool.setPhotos(school.getPhotos()); // 添加photos字段复制
         maskedSchool.setWebsite(school.getWebsite());
         maskedSchool.setSchoolNature(school.getSchoolNature());
         maskedSchool.setCooperationNeeds(school.getCooperationNeeds());
@@ -323,6 +377,11 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
         maskedSchool.setAllianceStatus(school.getAllianceStatus());
         maskedSchool.setCreateTime(school.getCreateTime());
         maskedSchool.setUpdateTime(school.getUpdateTime());
+        
+        // 添加缺失的非敏感字段
+        maskedSchool.setDepartmentIntroduction(school.getDepartmentIntroduction());
+        maskedSchool.setMajorPrograms(school.getMajorPrograms());
+        maskedSchool.setCooperationPrograms(school.getCooperationPrograms());
         
         // 脱敏敏感信息
         maskedSchool.setContactName(school.getMaskedContactName());
@@ -357,6 +416,7 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
             String[] headers = {
                 "ID", "高校名称", "英文名称", "简介", "Logo URL", "官网地址", 
                 "学校性质", "合作需求", "合作需求详情", "地理位置", "详细地址",
+                "院系介绍", "主要专业列表", "合作专业列表",
                 "联系人姓名", "联系人职位", "联系人电话", "联系人邮箱", "联系人地址",
                 "入盟状态", "创建时间", "更新时间"
             };
@@ -382,14 +442,32 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
                 row.createCell(8).setCellValue(school.getCooperationNeedsDetail() != null ? school.getCooperationNeedsDetail() : "");
                 row.createCell(9).setCellValue(school.getLocation() != null ? school.getLocation() : "");
                 row.createCell(10).setCellValue(school.getAddress() != null ? school.getAddress() : "");
-                row.createCell(11).setCellValue(school.getContactName() != null ? school.getContactName() : "");
-                row.createCell(12).setCellValue(school.getContactPosition() != null ? school.getContactPosition() : "");
-                row.createCell(13).setCellValue(school.getContactPhone() != null ? school.getContactPhone() : "");
-                row.createCell(14).setCellValue(school.getContactEmail() != null ? school.getContactEmail() : "");
-                row.createCell(15).setCellValue(school.getContactAddress() != null ? school.getContactAddress() : "");
-                row.createCell(16).setCellValue(school.getAllianceStatus() != null ? school.getAllianceStatus() : "");
-                row.createCell(17).setCellValue(school.getCreateTime() != null ? school.getCreateTime().format(formatter) : "");
-                row.createCell(18).setCellValue(school.getUpdateTime() != null ? school.getUpdateTime().format(formatter) : "");
+                
+                // 新增字段：院系介绍
+                row.createCell(11).setCellValue(school.getDepartmentIntroduction() != null ? school.getDepartmentIntroduction() : "");
+                
+                // 新增字段：主要专业（直接使用字符串）
+                String majorProgramsStr = "";
+                if (school.getMajorPrograms() != null && !school.getMajorPrograms().isEmpty()) {
+                    majorProgramsStr = school.getMajorPrograms();
+                }
+                row.createCell(12).setCellValue(majorProgramsStr);
+                
+                // 新增字段：合作专业（直接使用字符串）
+                String cooperationProgramsStr = "";
+                if (school.getCooperationPrograms() != null && !school.getCooperationPrograms().isEmpty()) {
+                    cooperationProgramsStr = school.getCooperationPrograms();
+                }
+                row.createCell(13).setCellValue(cooperationProgramsStr);
+                
+                row.createCell(14).setCellValue(school.getContactName() != null ? school.getContactName() : "");
+                row.createCell(15).setCellValue(school.getContactPosition() != null ? school.getContactPosition() : "");
+                row.createCell(16).setCellValue(school.getContactPhone() != null ? school.getContactPhone() : "");
+                row.createCell(17).setCellValue(school.getContactEmail() != null ? school.getContactEmail() : "");
+                row.createCell(18).setCellValue(school.getContactAddress() != null ? school.getContactAddress() : "");
+                row.createCell(19).setCellValue(school.getAllianceStatus() != null ? school.getAllianceStatus() : "");
+                row.createCell(20).setCellValue(school.getCreateTime() != null ? school.getCreateTime().format(formatter) : "");
+                row.createCell(21).setCellValue(school.getUpdateTime() != null ? school.getUpdateTime().format(formatter) : "");
             }
             
             // 自动调整列宽
@@ -489,7 +567,9 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
             String[] headers = {
                 "高校名称*", "英文名称", "简介", "Logo URL", "官网地址", 
                 "学校性质*", "合作需求*", "合作需求详情", "地理位置*", "详细地址",
-                "联系人姓名*", "联系人职位", "联系人电话*", "联系人邮箱*", "联系人地址"
+                "院系介绍", "主要专业列表", "合作专业列表",
+                "联系人姓名*", "联系人职位", "联系人电话*", "联系人邮箱*", "联系人地址",
+                "入盟状态"
             };
             
             for (int i = 0; i < headers.length; i++) {
@@ -508,11 +588,15 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
             exampleRow.createCell(7).setCellValue("希望与中国高校开展人才联合培养项目");
             exampleRow.createCell(8).setCellValue("java");
             exampleRow.createCell(9).setCellValue("雅加达市中心");
-            exampleRow.createCell(10).setCellValue("张三");
-            exampleRow.createCell(11).setCellValue("国际合作部主任");
-            exampleRow.createCell(12).setCellValue("+62-21-1234567");
-            exampleRow.createCell(13).setCellValue("zhangsan@unj.ac.id");
-            exampleRow.createCell(14).setCellValue("雅加达市国际合作部");
+            exampleRow.createCell(10).setCellValue("学校设有工程学院、商学院、文学院等多个院系");
+            exampleRow.createCell(11).setCellValue("计算机科学,电子工程,国际商务,英语文学");
+            exampleRow.createCell(12).setCellValue("软件工程,机械工程,市场营销");
+            exampleRow.createCell(13).setCellValue("张三");
+            exampleRow.createCell(14).setCellValue("国际合作部主任");
+            exampleRow.createCell(15).setCellValue("+62-21-1234567");
+            exampleRow.createCell(16).setCellValue("zhangsan@unj.ac.id");
+            exampleRow.createCell(17).setCellValue("雅加达市国际合作部");
+            exampleRow.createCell(18).setCellValue("pending");
             
             // 自动调整列宽
             for (int i = 0; i < headers.length; i++) {
@@ -617,31 +701,49 @@ public class IndonesiaSchoolServiceImpl extends BaseServiceImpl<IndonesiaSchoolM
         
         school.setAddress(getCellStringValue(row.getCell(9)));
         
+        // 新增字段：院系介绍
+        school.setDepartmentIntroduction(getCellStringValue(row.getCell(10)));
+        
+        // 新增字段：主要专业（直接设置字符串）
+        String majorProgramsStr = getCellStringValue(row.getCell(11));
+        school.setMajorPrograms(majorProgramsStr);
+        
+        // 新增字段：合作专业（直接设置字符串）
+        String cooperationProgramsStr = getCellStringValue(row.getCell(12));
+        school.setCooperationPrograms(cooperationProgramsStr);
+        
         // 联系人信息（必填）
-        String contactName = getCellStringValue(row.getCell(10));
+        String contactName = getCellStringValue(row.getCell(13));
         if (!StringUtils.hasText(contactName)) {
             throw new IllegalArgumentException("联系人姓名不能为空");
         }
         school.setContactName(contactName.trim());
         
-        school.setContactPosition(getCellStringValue(row.getCell(11)));
+        school.setContactPosition(getCellStringValue(row.getCell(14)));
         
-        String contactPhone = getCellStringValue(row.getCell(12));
+        String contactPhone = getCellStringValue(row.getCell(15));
         if (!StringUtils.hasText(contactPhone)) {
             throw new IllegalArgumentException("联系人电话不能为空");
         }
         school.setContactPhone(contactPhone.trim());
         
-        String contactEmail = getCellStringValue(row.getCell(13));
+        String contactEmail = getCellStringValue(row.getCell(16));
         if (!StringUtils.hasText(contactEmail)) {
             throw new IllegalArgumentException("联系人邮箱不能为空");
         }
         school.setContactEmail(contactEmail.trim());
         
-        school.setContactAddress(getCellStringValue(row.getCell(14)));
+        school.setContactAddress(getCellStringValue(row.getCell(17)));
+        
+        // 入盟状态（可选）
+        String allianceStatus = getCellStringValue(row.getCell(18));
+        if (StringUtils.hasText(allianceStatus)) {
+            school.setAllianceStatus(allianceStatus.trim());
+        } else {
+            school.setNotJoined(); // 默认未入盟
+        }
         
         // 设置默认值
-        school.setNotJoined(); // 默认未入盟
         school.setCreateBy(currentUserId);
         school.setCreateTime(LocalDateTime.now());
         school.setOwnerUserId(currentUserId);

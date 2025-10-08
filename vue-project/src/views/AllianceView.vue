@@ -444,9 +444,10 @@
 
     <!-- 项目详情弹窗 -->
     <div v-if="showProjectDetail" class="fixed inset-0 bg-black bg-opacity-50 z-50">
-      <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="bg-white rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto">
-          <div class="p-6">
+      <div class="flex items-center justify-center min-h-screen p-4 pt-20 pb-4">
+        <div class="bg-white rounded-lg max-w-3xl w-full max-h-[calc(100vh-6rem)] overflow-hidden shadow-xl">
+          <div class="max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+            <div class="p-6">
             <div class="flex justify-between items-start mb-4">
               <h3 class="text-xl font-bold text-gray-800">{{ selectedProject?.name || '项目名称' }}</h3>
               <button @click="closeProjectDetail()" class="text-gray-400 hover:text-gray-600">
@@ -457,108 +458,152 @@
             </div>
             
             <div v-if="selectedProject" class="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目名称</label>
-                  <span class="text-gray-900">{{ selectedProject.projectName || selectedProject.name }}</span>
-                </div>
-                
-                <div v-if="selectedProject.projectCode">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目编号</label>
-                  <span class="text-gray-900">{{ selectedProject.projectCode }}</span>
-                </div>
-                
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目类型</label>
-                  <span class="text-gray-900">{{ getProjectTypeName(selectedProject.projectType || selectedProject.type) }}</span>
-                </div>
-                
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目状态</label>
-                  <span :class="getStatusClass(selectedProject.projectStatus || selectedProject.status)">{{ getStatusName(selectedProject.projectStatus || selectedProject.status) }}</span>
-                </div>
-                
-                <div v-if="selectedProject.priority">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目优先级</label>
-                  <span :class="getPriorityClass(selectedProject.priority)">{{ getPriorityText(selectedProject.priority) }}</span>
-                </div>
-                
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">开始日期</label>
-                  <span class="text-gray-900">{{ formatDate(selectedProject.startDate) }}</span>
-                </div>
-                
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">结束日期</label>
-                  <span class="text-gray-900">{{ formatDate(selectedProject.endDate) }}</span>
-                </div>
-                
-                <div v-if="selectedProject.progress !== undefined">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目进度</label>
-                  <div class="flex items-center space-x-2">
-                    <div class="flex-1 bg-gray-200 rounded-full h-2">
-                      <div class="bg-blue-500 h-2 rounded-full" :style="{ width: (selectedProject.progress || 0) + '%' }"></div>
+              <!-- 项目基本信息 -->
+              <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">项目基本信息</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目名称</label>
+                    <span class="text-gray-900">{{ selectedProject.projectName || selectedProject.name }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.projectCode">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目编号</label>
+                    <span class="text-gray-900">{{ selectedProject.projectCode }}</span>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目类型</label>
+                    <span class="text-gray-900">{{ getProjectTypeName(selectedProject.projectType || selectedProject.type) }}</span>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目状态</label>
+                    <span :class="getStatusClass(selectedProject.projectStatus || selectedProject.status)">{{ getStatusName(selectedProject.projectStatus || selectedProject.status) }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.priority">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目优先级</label>
+                    <span :class="getPriorityClass(selectedProject.priority)">{{ getPriorityText(selectedProject.priority) }}</span>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">开始日期</label>
+                    <span class="text-gray-900">{{ formatDate(selectedProject.startDate) }}</span>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">结束日期</label>
+                    <span class="text-gray-900">{{ formatDate(selectedProject.endDate) }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.progress !== undefined">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目进度</label>
+                    <div class="flex items-center space-x-2">
+                      <div class="flex-1 bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full" :style="{ width: (selectedProject.progress || 0) + '%' }"></div>
+                      </div>
+                      <span class="text-sm text-gray-600">{{ selectedProject.progress || 0 }}%</span>
                     </div>
-                    <span class="text-sm text-gray-600">{{ selectedProject.progress || 0 }}%</span>
                   </div>
                 </div>
-                
-                <div v-if="selectedProject.budget">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目预算</label>
-                  <span class="text-gray-900">¥{{ formatBudget(selectedProject.budget) }}</span>
-                </div>
-                
-                <div v-if="selectedProject.actualCost">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">实际花费</label>
-                  <span class="text-gray-900">¥{{ formatBudget(selectedProject.actualCost) }}</span>
-                </div>
-                
-                <div v-if="selectedProject.leadOrganization">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">牵头单位</label>
-                  <span class="text-gray-900">{{ selectedProject.leadOrganization }}</span>
-                </div>
-                
-                <div v-if="selectedProject.contactName">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">项目负责人</label>
-                  <span class="text-gray-900">{{ selectedProject.contactName }}</span>
-                </div>
-                
-                <div v-if="selectedProject.contactPhone">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
-                  <span class="text-gray-900">{{ selectedProject.contactPhone }}</span>
-                </div>
-                
-                <div v-if="selectedProject.contactEmail">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">联系邮箱</label>
-                  <span class="text-gray-900">{{ selectedProject.contactEmail }}</span>
+              </div>
+
+              <!-- 项目财务信息 -->
+              <div v-if="selectedProject.budget || selectedProject.actualCost" class="bg-green-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">财务信息</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div v-if="selectedProject.budget">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目预算</label>
+                    <span class="text-gray-900">¥{{ formatBudget(selectedProject.budget) }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.actualCost">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">实际花费</label>
+                    <span class="text-gray-900">¥{{ formatBudget(selectedProject.actualCost) }}</span>
+                  </div>
                 </div>
               </div>
-              
-              <div v-if="selectedProject.participatingOrganizations || selectedProject.participants">
-                <label class="block text-sm font-medium text-gray-700 mb-1">参与单位</label>
-                <span class="text-gray-900">{{ selectedProject.participatingOrganizations || selectedProject.participants }}</span>
+
+              <!-- 组织机构信息 -->
+              <div class="bg-purple-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">组织机构</h4>
+                <div class="space-y-3">
+                  <div v-if="selectedProject.leadOrganization">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">牵头单位</label>
+                    <div class="text-gray-900 bg-white p-2 rounded">{{ selectedProject.leadOrganization }}</div>
+                  </div>
+                  
+                  <div v-if="selectedProject.participatingOrganizations || selectedProject.participants">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">参与单位</label>
+                    <div class="text-gray-900 bg-white p-3 rounded whitespace-pre-wrap">{{ selectedProject.participatingOrganizations || selectedProject.participants }}</div>
+                  </div>
+                </div>
               </div>
-              
-              <div v-if="selectedProject.objectives">
-                <label class="block text-sm font-medium text-gray-700 mb-1">项目目标</label>
-                <div class="text-gray-900 leading-relaxed bg-gray-50 p-3 rounded" v-html="selectedProject.objectives"></div>
+
+              <!-- 联系人信息 -->
+              <div v-if="selectedProject.contactName || selectedProject.contactPhone || selectedProject.contactEmail" class="bg-yellow-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">联系人信息</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div v-if="selectedProject.contactName">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">项目负责人</label>
+                    <span class="text-gray-900">{{ selectedProject.contactName }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.contactPhone">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+                    <span class="text-gray-900">{{ selectedProject.contactPhone }}</span>
+                  </div>
+                  
+                  <div v-if="selectedProject.contactEmail" class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">联系邮箱</label>
+                    <span class="text-gray-900">{{ selectedProject.contactEmail }}</span>
+                  </div>
+                </div>
               </div>
-              
-              <div v-if="selectedProject.description">
-                <label class="block text-sm font-medium text-gray-700 mb-1">项目描述</label>
-                <div class="text-gray-900 leading-relaxed bg-gray-50 p-3 rounded" v-html="selectedProject.description"></div>
-              </div>
-              
-              <div v-if="selectedProject.achievements">
-                <label class="block text-sm font-medium text-gray-700 mb-1">项目成果</label>
-                <div class="text-gray-900 leading-relaxed bg-gray-50 p-3 rounded" v-html="selectedProject.achievements"></div>
+
+              <!-- 项目详细信息 -->
+              <div v-if="selectedProject.objectives || selectedProject.description || selectedProject.achievements" class="bg-gray-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">项目详细信息</h4>
+                <div class="space-y-4">
+                  <div v-if="selectedProject.objectives">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">项目目标</label>
+                    <div class="text-gray-900 leading-relaxed bg-white p-4 rounded border whitespace-pre-wrap">{{ selectedProject.objectives }}</div>
+                  </div>
+                  
+                  <div v-if="selectedProject.description">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">项目描述</label>
+                    <div class="text-gray-900 leading-relaxed bg-white p-4 rounded border whitespace-pre-wrap">{{ selectedProject.description }}</div>
+                  </div>
+                  
+                  <div v-if="selectedProject.achievements">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">项目成果</label>
+                    <div class="text-gray-900 leading-relaxed bg-white p-4 rounded border whitespace-pre-wrap">{{ selectedProject.achievements }}</div>
+                  </div>
+                </div>
               </div>
               
               <!-- 项目附件部分 -->
-              <div v-if="selectedProject.attachments && selectedProject.attachments.length > 0" class="mt-6">
-                <label class="block text-sm font-medium text-gray-700 mb-3">项目附件</label>
-                <div class="space-y-2">
-                  <div v-for="(attachment, index) in selectedProject.attachments" :key="index" class="flex items-center justify-between bg-gray-50 p-3 rounded">
+              <div v-if="selectedProject.attachmentUrl || (selectedProject.attachments && selectedProject.attachments.length > 0)" class="bg-orange-50 p-4 rounded-lg mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">项目附件</h4>
+                
+                <!-- 单个附件URL -->
+                <div v-if="selectedProject.attachmentUrl" class="mb-3">
+                  <div class="flex items-center justify-between bg-white p-3 rounded border">
+                    <div class="flex items-center space-x-2">
+                      <i class="fa fa-file-o text-gray-500"></i>
+                      <span class="text-gray-900">项目附件</span>
+                    </div>
+                    <div class="flex space-x-2">
+                      <a :href="selectedProject.attachmentUrl" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm">查看</a>
+                      <a :href="selectedProject.attachmentUrl" download class="text-green-600 hover:text-green-800 text-sm">下载</a>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- 多个附件列表 -->
+                <div v-if="selectedProject.attachments && selectedProject.attachments.length > 0" class="space-y-2">
+                  <div v-for="(attachment, index) in selectedProject.attachments" :key="index" class="flex items-center justify-between bg-white p-3 rounded border">
                     <div class="flex items-center space-x-2">
                       <i class="fa fa-file-o text-gray-500"></i>
                       <span class="text-gray-900">{{ attachment.name }}</span>
@@ -571,6 +616,7 @@
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -999,16 +1045,22 @@ const fetchAllianceInfo = async () => {
  */
 const fetchMemberStats = async () => {
   try {
-    const data = await publicApi.getAllianceStats()
+    console.log('开始加载联盟成员统计数据...')
+    const data = await publicApi.getAllianceMemberStats()
+    console.log('联盟成员API响应:', data)
     if (data) {
+      // 根据后端返回的数据结构进行映射
+      const typeStats = data.typeStats || {}
+      console.log('联盟成员typeStats:', typeStats)
       memberCounts.value = {
-        chinaUniversities: data.chinaUniversities || memberCounts.value.chinaUniversities,
-        indoUniversities: data.indoUniversities || memberCounts.value.indoUniversities,
-        chinaCompanies: data.chinaCompanies || memberCounts.value.chinaCompanies
+        chinaUniversities: typeStats.china_university || memberCounts.value.chinaUniversities,
+        indoUniversities: typeStats.indonesia_university || memberCounts.value.indoUniversities,
+        chinaCompanies: typeStats.china_company || memberCounts.value.chinaCompanies
       }
+      console.log('联盟成员统计数据更新:', memberCounts.value)
     }
   } catch (error) {
-    console.error('获取成员统计失败:', error)
+    console.error('获取联盟成员统计失败:', error)
     // 保持默认数据
   }
 }

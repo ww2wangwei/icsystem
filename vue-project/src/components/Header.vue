@@ -14,9 +14,13 @@
               fit="contain"
               @error="handleLogoError"
             />
-            <el-icon v-else :size="28" class="mr-2">
-              <School />
-            </el-icon>
+            <el-image 
+              v-else
+              src="/images/logo.svg"
+              alt="中印尼国际产教融合信息平台 Logo"
+              class="h-8 w-auto mr-2"
+              fit="contain"
+            />
             <span>{{ systemStore.systemName }}</span>
           </div>
         </div>
@@ -377,6 +381,8 @@ const schoolForm = ref({
   englishName: '',
   province: '',
   city: '',
+  // 兼容印尼高校提交位置字段
+  location: '',
   nature: '',
   type: '',
   level: '',
@@ -386,12 +392,24 @@ const schoolForm = ref({
   description: '',
   cooperationProjects: '',
   jointTrainingNeeds: '',
+  // 兼容印尼高校详细需求字段
+  cooperationNeedsDetail: '',
+  // 旧字段保留用于兼容显示
   overseasNeeds: '',
+  // 下面三个为字符串字段，在提交时映射到后端 departmentIntroduction/majorPrograms/cooperationPrograms
+  departments: '',
+  majors: '',
+  cooperationMajors: '',
   contactName: '',
   contactPosition: '',
   contactPhone: '',
   contactEmail: '',
   contactAddress: '',
+  // 新增：学校照片数组
+  schoolPhotos: [],
+  // 印尼高校专用字段
+  schoolNature: '',
+  cooperationNeeds: '',
   logoUrl: '',
   photoUrl: ''
 })
@@ -527,12 +545,13 @@ const handleMySchool = async () => {
   try {
     const userType = authStore.user?.userType
     const currentUserId = authStore.user?.id
+    const userTypeLower = String(userType || '').toLowerCase()
     console.log('当前用户类型:', userType)
     console.log('当前用户ID:', currentUserId)
     console.log('当前用户信息:', authStore.user)
     let schoolData = null
     
-    if (userType === 'china_university') {
+    if (userTypeLower === 'china_university') {
       // 获取中国高校信息 - 使用getMySchoolId获取用户学校ID，然后获取详细信息
       try {
         const schoolId = await chinaSchoolApi.getMySchoolId()
@@ -550,7 +569,7 @@ const handleMySchool = async () => {
       
       console.log('获取到的中国高校数据:', schoolData)
       console.log('中国高校联合培养需求字段值:', schoolData?.jointTrainingNeeds)
-    } else if (userType === 'indonesia_university') {
+    } else if (userTypeLower === 'indonesia_university') {
       // 获取印尼高校信息 - 使用ownerOnly=true确保只获取当前用户拥有的数据
       console.log('开始获取印尼高校信息...')
       const response = await indonesiaSchoolApi.getSchoolPage({
@@ -560,13 +579,11 @@ const handleMySchool = async () => {
         maskSensitive: false
       })
       
-      // 检查返回的数据是否真正属于当前用户
+      // ownerOnly已确保只返回当前用户数据：直接使用第一条记录，同时兼容 data.records 返回格式
       if (response?.records && response.records.length > 0) {
-        const record = response.records[0]
-        // 验证owner_user_id或create_by是否匹配当前用户
-        if (record.ownerUserId === currentUserId || record.createBy === currentUserId) {
-          schoolData = record
-        }
+        schoolData = response.records[0]
+      } else if (response?.data && Array.isArray(response.data.records) && response.data.records.length > 0) {
+        schoolData = response.data.records[0]
       }
       
       console.log('印尼高校API响应:', response)
@@ -579,13 +596,15 @@ const handleMySchool = async () => {
       ElMessage.success('已找到您的学校信息，准备编辑...')
       editingSchoolData.value = schoolData
       // 填充表单数据，使用正确的数据库字段名
-      if (userType === 'china_university') {
+      if (userTypeLower === 'china_university') {
          schoolForm.value = {
           id: schoolData.id || 0,
           name: schoolData.name || '',
           englishName: schoolData.englishName || '',
           province: schoolData.province || '',
           city: schoolData.city || '',
+          // 兼容印尼高校提交位置字段（中国高校可复用 city 值）
+          location: schoolData.city || '',
           nature: '',
           type: schoolData.type || '',
           level: schoolData.level || '',
@@ -595,22 +614,37 @@ const handleMySchool = async () => {
           description: schoolData.description || '',
           cooperationProjects: schoolData.cooperationProjects || '',
           jointTrainingNeeds: schoolData.jointTrainingNeeds || '',
+          // 兼容印尼高校详细需求字段（中国高校为空即可）
+          cooperationNeedsDetail: schoolData.cooperationNeedsDetail || '',
+          // 旧字段保留用于兼容显示
           overseasNeeds: schoolData.overseasNeeds || '',
+          // 下面三个为字符串字段，在提交时映射到后端 departmentIntroduction/majorPrograms/cooperationPrograms
+          departments: schoolData.departmentIntroduction || '',
+          majors: schoolData.majorPrograms || '',
+          cooperationMajors: schoolData.cooperationPrograms || '',
           contactName: schoolData.contactName || '',
           contactPosition: schoolData.contactPosition || '',
           contactPhone: schoolData.contactPhone || '',
           contactEmail: schoolData.contactEmail || '',
           contactAddress: schoolData.contactAddress || '',
+          // 兼容类型要求：新增字段以满足类型检查
+          schoolPhotos: [],
+          schoolNature: '',
+          cooperationNeeds: '',
           logoUrl: schoolData.logoUrl || '',
           photoUrl: ''
         }
-      } else if (userType === 'indonesia_university') {
+      } else if (userTypeLower === 'indonesia_university') {
          schoolForm.value = {
            id: schoolData.id || 0,
            name: schoolData.name || '',
            englishName: schoolData.englishName || '',
            province: '',
            city: schoolData.location || '',
+           // 兼容印尼高校提交位置字段
+           location: schoolData.location || '',
+           // 同时提供 schoolNature 与 nature 以兼容旧组件
+           schoolNature: schoolData.schoolNature || '',
            nature: schoolData.schoolNature || '',
            type: '',
            level: '',
@@ -620,13 +654,32 @@ const handleMySchool = async () => {
            description: schoolData.description || '',
            cooperationProjects: schoolData.cooperationProjects || '',
            jointTrainingNeeds: schoolData.jointTrainingNeeds || '',
+           // 兼容印尼高校详细需求字段（兼容旧字段overseasNeeds显示）
+           cooperationNeedsDetail: schoolData.cooperationNeedsDetail || '',
            overseasNeeds: schoolData.cooperationNeedsDetail || '',
+           // 新增：合作需求类型
+           cooperationNeeds: schoolData.cooperationNeeds || '',
+           // 下面三个为字符串字段
+           departments: schoolData.departmentIntroduction || '',
+           majors: schoolData.majorPrograms || '',
+           cooperationMajors: schoolData.cooperationPrograms || '',
            contactName: schoolData.contactName || '',
            contactPosition: schoolData.contactPosition || '',
            contactPhone: schoolData.contactPhone || '',
            contactEmail: schoolData.contactEmail || '',
            contactAddress: schoolData.contactAddress || '',
-           logoUrl: '',
+           // 兼容 logoUrl / logo / logo_url
+           logoUrl: (schoolData.logoUrl || schoolData.logo || schoolData.logo_url || ''),
+           // 预填学校照片，兼容数组或逗号分隔字符串，以及后端可能返回的 schoolPhotos
+           schoolPhotos: Array.isArray(schoolData.photos)
+             ? schoolData.photos
+             : (typeof schoolData.photos === 'string'
+                ? schoolData.photos.split(',').map((s: string) => s.trim()).filter(Boolean)
+                : (Array.isArray(schoolData.schoolPhotos)
+                    ? schoolData.schoolPhotos
+                    : (typeof schoolData.schoolPhotos === 'string'
+                        ? schoolData.schoolPhotos.split(',').map((s: string) => s.trim()).filter(Boolean)
+                        : []))),
            photoUrl: ''
          }
        }
@@ -642,6 +695,8 @@ const handleMySchool = async () => {
         englishName: '',
         province: '',
         city: '',
+        // 兼容印尼高校提交位置字段
+        location: '',
         nature: '',
         type: '',
         level: '',
@@ -651,12 +706,24 @@ const handleMySchool = async () => {
         description: '',
         cooperationProjects: '',
         jointTrainingNeeds: '',
+        // 兼容印尼高校详细需求字段
+        cooperationNeedsDetail: '',
+        // 旧字段保留用于兼容显示
         overseasNeeds: '',
+        // 下面三个为字符串字段，在提交时映射到后端 departmentIntroduction/majorPrograms/cooperationPrograms
+        departments: '',
+        majors: '',
+        cooperationMajors: '',
         contactName: '',
         contactPosition: '',
         contactPhone: '',
         contactEmail: '',
         contactAddress: '',
+        // 新增：学校照片数组
+        schoolPhotos: [],
+        // 印尼高校专用字段
+        schoolNature: '',
+        cooperationNeeds: '',
         logoUrl: '',
         photoUrl: ''
       }
@@ -864,8 +931,8 @@ const loadSystemConfig = async () => {
  * 处理Logo加载错误
  */
 const handleLogoError = () => {
-  console.warn('系统Logo加载失败，使用默认图标')
-  systemStore.systemLogo = '' // 清空logo，使用默认图标
+  console.warn('系统Logo加载失败，使用默认Logo')
+  systemStore.systemLogo = '/images/logo.svg' // 使用内置默认Logo
 }
 
 /**
@@ -893,6 +960,8 @@ const closeEditSchoolModal = () => {
     englishName: '',
     province: '',
     city: '',
+    // 兼容印尼高校提交位置字段
+    location: '',
     nature: '',
     type: '',
     level: '',
@@ -902,12 +971,24 @@ const closeEditSchoolModal = () => {
     description: '',
     cooperationProjects: '',
     jointTrainingNeeds: '',
+    // 兼容印尼高校详细需求字段
+    cooperationNeedsDetail: '',
+    // 旧字段保留用于兼容显示
     overseasNeeds: '',
+    // 下面三个为字符串字段，在提交时映射到后端 departmentIntroduction/majorPrograms/cooperationPrograms
+    departments: '',
+    majors: '',
+    cooperationMajors: '',
     contactName: '',
     contactPosition: '',
     contactPhone: '',
     contactEmail: '',
     contactAddress: '',
+    // 新增：学校照片数组
+    schoolPhotos: [],
+    // 印尼高校专用字段
+    schoolNature: '',
+    cooperationNeeds: '',
     logoUrl: '',
     photoUrl: ''
   }
@@ -1026,17 +1107,23 @@ const closeEditCompanyModal = () => {
 const submitSchoolForm = async () => {
   try {
     const userType = authStore.user?.userType
+    const userTypeLower = String(userType || '').toLowerCase()
     const formData = {
       name: schoolForm.value.name,
       englishName: schoolForm.value.englishName,
       description: schoolForm.value.description,
-      province: schoolForm.value.province,
-      city: schoolForm.value.city,
+      // 中国高校使用 city；印尼高校使用 location，这里统一以编辑态所填的字段为准
+      location: schoolForm.value.city || schoolForm.value.location || '',
       website: schoolForm.value.website,
       level: schoolForm.value.level,
       type: schoolForm.value.type,
       cooperationProjects: schoolForm.value.cooperationProjects,
-      overseasNeeds: schoolForm.value.overseasNeeds,
+      // 印尼高校的详细需求字段（兼容旧字段overseasNeeds）
+      cooperationNeedsDetail: schoolForm.value.cooperationNeedsDetail || schoolForm.value.overseasNeeds,
+      // 下面三个为字符串字段
+      departmentIntroduction: schoolForm.value.departments || '',
+      majorPrograms: schoolForm.value.majors || '',
+      cooperationPrograms: schoolForm.value.cooperationMajors || '',
       address: schoolForm.value.address,
       contactName: schoolForm.value.contactName,
       contactPosition: schoolForm.value.contactPosition,
@@ -1046,9 +1133,9 @@ const submitSchoolForm = async () => {
       allianceStatus: schoolForm.value.allianceStatus
     }
     
-    if (userType === 'china_university') {
+    if (userTypeLower === 'china_university') {
       await chinaSchoolApi.updateSchool(schoolForm.value.id, formData)
-    } else if (userType === 'indonesia_university') {
+    } else if (userTypeLower === 'indonesia_university') {
       await indonesiaSchoolApi.updateSchool(schoolForm.value.id, formData)
     }
     

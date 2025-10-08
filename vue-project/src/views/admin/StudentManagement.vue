@@ -32,7 +32,11 @@
         <el-table-column prop="name" label="姓名" min-width="120" />
         <el-table-column prop="school" label="院校" min-width="150" />
         <el-table-column prop="major" label="专业" min-width="120" />
-        <el-table-column prop="educationLevel" label="学历" width="100" />
+        <el-table-column label="学历" width="100">
+          <template #default="{ row }">
+            {{ getEducationLevelText(row.educationLevel) }}
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusTagType(row.status)">
@@ -72,7 +76,7 @@
           <el-descriptions-item label="国籍">{{ selectedStudent.nationality || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="院校">{{ selectedStudent.school }}</el-descriptions-item>
           <el-descriptions-item label="专业">{{ selectedStudent.major }}</el-descriptions-item>
-          <el-descriptions-item label="学历层次">{{ selectedStudent.educationLevel }}</el-descriptions-item>
+          <el-descriptions-item label="学历层次">{{ getEducationLevelText(selectedStudent.educationLevel) }}</el-descriptions-item>
           <el-descriptions-item label="入学年份">{{ selectedStudent.enrollmentYear || '未提供' }}</el-descriptions-item>
           <el-descriptions-item label="毕业年份">{{ selectedStudent.graduationYear || '未提供' }}</el-descriptions-item>
         </el-descriptions>
@@ -159,6 +163,7 @@
                 <el-option label="本科" value="bachelor" />
                 <el-option label="硕士" value="master" />
                 <el-option label="博士" value="phd" />
+                <el-option label="高职" value="vocational" />
                 <el-option label="其他" value="other" />
               </el-select>
             </el-form-item>
@@ -235,9 +240,9 @@
         <el-divider content-position="left">状态设置</el-divider>
         <el-form-item label="审核状态" prop="status">
           <el-select v-model="editForm.status" style="width: 200px">
-            <el-option label="待审核" value="待审核" />
-            <el-option label="已通过" value="已通过" />
-            <el-option label="已拒绝" value="已拒绝" />
+            <el-option label="待审核" value="pending" />
+            <el-option label="已通过" value="approved" />
+            <el-option label="已拒绝" value="rejected" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -306,6 +311,7 @@
                 <el-option label="本科" value="bachelor" />
                 <el-option label="硕士" value="master" />
                 <el-option label="博士" value="phd" />
+                <el-option label="高职" value="vocational" />
                 <el-option label="其他" value="other" />
               </el-select>
             </el-form-item>
@@ -382,9 +388,9 @@
         <el-divider content-position="left">状态设置</el-divider>
         <el-form-item label="审核状态" prop="status">
           <el-select v-model="newStudent.status" style="width: 200px">
-            <el-option label="待审核" value="待审核" />
-            <el-option label="已通过" value="已通过" />
-            <el-option label="已拒绝" value="已拒绝" />
+            <el-option label="待审核" value="pending" />
+            <el-option label="已通过" value="approved" />
+            <el-option label="已拒绝" value="rejected" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -491,7 +497,7 @@ const newStudent = ref<NewStudent>({
   expectedSalary: '',
   email: '',
   phone: '',
-  status: '待审核'
+  status: 'pending'
 })
 
 const editForm = ref<NewStudent>({
@@ -509,7 +515,7 @@ const editForm = ref<NewStudent>({
   expectedSalary: '',
   email: '',
   phone: '',
-  status: '待审核'
+  status: 'pending'
 })
 
 /**
@@ -596,6 +602,19 @@ const getStatusText = (status: string) => {
   return statusTextMap[status] || status
 }
 
+/**
+ * 获取学历层次中文显示文本
+ */
+const getEducationLevelText = (educationLevel: string) => {
+  const educationLevelMap: Record<string, string> = {
+    'bachelor': '本科',
+    'master': '硕士',
+    'phd': '博士',
+    'vocational': '高职',
+    'other': '其他'
+  }
+  return educationLevelMap[educationLevel] || educationLevel
+}
 const handleSearch = () => {
   currentPage.value = 1
   loadStudents()
@@ -795,7 +814,7 @@ const resetAddForm = () => {
     expectedSalary: '',
     email: '',
     phone: '',
-    status: '待审核'
+    status: 'pending'
   }
   if (addFormRef.value) {
     addFormRef.value.resetFields()
@@ -818,7 +837,7 @@ const resetEditForm = () => {
     expectedSalary: '',
     email: '',
     phone: '',
-    status: '待审核'
+    status: 'pending'
   }
   if (editFormRef.value) {
     editFormRef.value.resetFields()

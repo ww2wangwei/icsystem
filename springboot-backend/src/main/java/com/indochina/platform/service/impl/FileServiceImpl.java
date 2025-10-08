@@ -48,17 +48,37 @@ public class FileServiceImpl implements FileService {
         // 按日期和目录创建文件夹
         String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
         String relativePath = directory + "/" + datePath;
-        String absolutePath = uploadPath + "/" + relativePath;
+        
+        // 使用绝对路径，确保路径正确
+        File uploadDir = new File(uploadPath);
+        if (!uploadDir.isAbsolute()) {
+            // 如果uploadPath是相对路径，转换为绝对路径
+            uploadDir = new File(System.getProperty("user.dir"), uploadPath);
+        }
+        
+        String absolutePath = uploadDir.getAbsolutePath() + File.separator + relativePath.replace("/", File.separator);
 
         // 创建目录
         Path dirPath = Paths.get(absolutePath);
         if (!Files.exists(dirPath)) {
-            Files.createDirectories(dirPath);
+            try {
+                Files.createDirectories(dirPath);
+                System.out.println("创建目录: " + dirPath.toString());
+            } catch (IOException e) {
+                System.err.println("创建目录失败: " + dirPath.toString() + ", 错误: " + e.getMessage());
+                throw new ApiException("创建上传目录失败: " + e.getMessage());
+            }
         }
 
         // 保存文件
         Path filePath = Paths.get(absolutePath, newFilename);
-        file.transferTo(filePath.toFile());
+        try {
+            file.transferTo(filePath.toFile());
+            System.out.println("文件保存成功: " + filePath.toString());
+        } catch (IOException e) {
+            System.err.println("文件保存失败: " + filePath.toString() + ", 错误: " + e.getMessage());
+            throw new ApiException("文件保存失败: " + e.getMessage());
+        }
 
         // 返回文件相对路径
         return relativePath + "/" + newFilename;

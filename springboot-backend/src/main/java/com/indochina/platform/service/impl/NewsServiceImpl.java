@@ -28,9 +28,9 @@ public class NewsServiceImpl extends BaseServiceImpl<NewsMapper, News> implement
 
     @Override
     public IPage<News> getNewsPage(Long current, Long size, String title, String category, 
-                                  Integer status, Boolean ownerOnly, Long currentUserId) {
+                                  Integer status, String timeRange, Boolean ownerOnly, Long currentUserId) {
         Page<News> page = new Page<>(current, size);
-        return newsMapper.selectNewsPage(page, title, category, status, ownerOnly, currentUserId);
+        return newsMapper.selectNewsPage(page, title, category, status, timeRange, ownerOnly, currentUserId);
     }
 
     @Override

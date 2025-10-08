@@ -443,7 +443,6 @@ public class AuthController {
      * @return 新的token信息
      */
     @PostMapping("/refresh-token")
-    @PreAuthorize("isAuthenticated()")
     public R<LoginResponse> refreshToken() {
         try {
             // 获取当前用户

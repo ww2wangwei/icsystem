@@ -303,7 +303,7 @@ const loadArticles = async () => {
       articles.value = response.records.map((item: any) => ({
         id: item.id || 0,
         title: item.title || '',
-        category: item.category || '',
+        category: item.category || '', // 保持原始英文值用于API调用
         summary: item.summary || '',
         content: item.content || '',
         publishTime: item.publishTime || item.createTime || new Date().toISOString(),
@@ -356,20 +356,54 @@ const getStatusCode = (status: string): number => {
 
 const getCategoryText = (category: string) => {
   const categoryMap: Record<string, string> = {
+    // 英文分类映射
     alliance: '联盟动态',
     cooperation: '合作交流',
     academic: '学术活动',
-    student: '学生活动'
+    student: '学生活动',
+    // 后端返回的英文分类映射
+    'Alliance News': '联盟动态',
+    'Education Exchange': '教育交流',
+    'Enterprise News': '企业新闻',
+    'Cooperation': '合作交流',
+    'Event Notice': '活动通知',
+    'Policy Interpretation': '政策解读',
+    // 中文分类保持不变
+    '联盟动态': '联盟动态',
+    '教育交流': '教育交流',
+    '企业新闻': '企业新闻',
+    '合作交流': '合作交流',
+    '活动通知': '活动通知',
+    '政策解读': '政策解读',
+    '学术活动': '学术活动',
+    '学生活动': '学生活动'
   }
   return categoryMap[category] || category
 }
 
 const getCategoryTagType = (category: string) => {
   const typeMap: Record<string, string> = {
+    // 英文分类标签类型
     alliance: 'success',
     cooperation: 'primary',
     academic: 'warning',
-    student: 'info'
+    student: 'info',
+    // 后端返回的英文分类标签类型
+    'Alliance News': 'success',
+    'Education Exchange': 'info',
+    'Enterprise News': 'warning',
+    'Cooperation': 'primary',
+    'Event Notice': 'danger',
+    'Policy Interpretation': 'success',
+    // 中文分类标签类型
+    '联盟动态': 'success',
+    '教育交流': 'info',
+    '企业新闻': 'warning',
+    '合作交流': 'primary',
+    '活动通知': 'danger',
+    '政策解读': 'success',
+    '学术活动': 'warning',
+    '学生活动': 'info'
   }
   return typeMap[category] || ''
 }

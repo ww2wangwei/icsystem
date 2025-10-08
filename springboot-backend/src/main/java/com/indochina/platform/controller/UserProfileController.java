@@ -187,13 +187,12 @@ public class UserProfileController {
         }
 
         // 验证原密码
+        System.out.println("DEBUG: 输入的原密码: " + request.getOldPassword());
+        System.out.println("DEBUG: 数据库中的密码: " + currentUser.getPassword());
+        System.out.println("DEBUG: 密码匹配结果: " + passwordEncoder.matches(request.getOldPassword(), currentUser.getPassword()));
+        
         if (!passwordEncoder.matches(request.getOldPassword(), currentUser.getPassword())) {
             return R.error("原密码错误");
-        }
-
-        // 新密码不能与原密码相同
-        if (request.getOldPassword().equals(request.getNewPassword())) {
-            return R.error("新密码不能与原密码相同");
         }
 
         // 更新密码
@@ -277,7 +276,9 @@ public class UserProfileController {
         private String oldPassword;
 
         @NotBlank(message = "新密码不能为空")
-        @Size(min = 6, max = 20, message = "新密码长度必须为6-20位")
+        @Size(min = 8, max = 20, message = "新密码长度必须为8-20位")
+        @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z\\d!@#$%^&*]{8,}$", 
+                message = "密码必须包含大小写字母和数字，可包含特殊字符!@#$%^&*")
         private String newPassword;
 
         @NotBlank(message = "确认密码不能为空")

@@ -16,7 +16,8 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
-@RequestMapping("/files")
+@RequestMapping("/api/files")
+@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173"}, allowCredentials = "true")
 public class FileController {
 
     @Autowired
@@ -36,13 +37,10 @@ public class FileController {
             // 上传文件
             String filePath = fileService.uploadFile(file, directory);
             
-            // 获取文件URL
-            String fileUrl = fileService.getFileUrl(filePath);
-            
-            // 返回结果
+            // 返回结果 - 只返回相对路径，不返回绝对URL
             Map<String, String> result = new HashMap<>();
             result.put("filePath", filePath);
-            result.put("fileUrl", fileUrl);
+            result.put("fileUrl", filePath); // 使用相对路径而非绝对URL
             
             return R.success(result, "文件上传成功");
         } catch (IOException e) {

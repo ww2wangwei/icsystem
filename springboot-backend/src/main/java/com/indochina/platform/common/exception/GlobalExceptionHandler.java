@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Set;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * 全局异常处理器
@@ -108,6 +109,19 @@ public class GlobalExceptionHandler {
     public R<Void> handleAccessDeniedException(AccessDeniedException e) {
         log.error("授权异常: {}", e.getMessage(), e);
         return R.forbidden();
+    }
+
+    /**
+     * 处理文件上传大小超限异常。
+     * 功能：捕获 Spring 在解析 multipart 请求时抛出的 MaxUploadSizeExceededException，将其转为客户端可读的错误响应。
+     * 参数：e - MaxUploadSizeExceededException 异常对象，包含超限的详细信息。
+     * 返回：R<Void> - 统一响应包装，状态码为400，提示用户文件过大。
+     */
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public R<Void> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e) {
+        log.error("文件上传大小超限: {}", e.getMessage(), e);
+        return R.failed(ResultCode.VALIDATE_FAILED, "文件大小超过限制，请压缩或分批上传");
     }
 
     /**

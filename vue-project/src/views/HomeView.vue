@@ -355,12 +355,30 @@ const getPersonalizedStats = computed(() => {
 
 // 加载统计数据
 const loadStatistics = async () => {
-  console.log('开始加载统计数据...')
   try {
+    console.log('开始加载统计数据...')
     const response = await publicApi.getAllianceStats()
     console.log('API响应:', response)
+    console.log('API响应类型:', typeof response)
+    console.log('API响应结构:', response ? Object.keys(response) : 'null')
+    
     if (response && response.data) {
       console.log('响应数据:', response.data)
+      console.log('响应数据类型:', typeof response.data)
+      console.log('响应数据结构:', Object.keys(response.data))
+      console.log('chinaUniversities值:', response.data.chinaUniversities)
+      
+      // 强制清除旧数据
+      statsData.value = {
+        universities: '0+',
+        companies: '0+', 
+        students: '0+',
+        jobs: '0+'
+      }
+      
+      // 延迟更新以确保DOM更新
+      await nextTick()
+      
       statsData.value = {
         universities: `${response.data.indoUniversities}+`,
         companies: `${response.data.chinaCompanies}+`,
@@ -368,8 +386,9 @@ const loadStatistics = async () => {
         jobs: `${response.data.chinaUniversities}+`
       }
       console.log('更新后的statsData:', statsData.value)
+      console.log('jobs字段值:', statsData.value.jobs)
     } else {
-      console.log('API响应无数据')
+      console.log('API响应无数据，使用默认值')
       // 设置默认值
       statsData.value = {
         universities: '8+',
@@ -378,8 +397,10 @@ const loadStatistics = async () => {
         jobs: '8+'
       }
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('获取统计数据失败:', error)
+    console.error('错误详情:', error.message || error)
+    console.error('错误堆栈:', error.stack || 'no stack')
     // 如果API调用失败，设置默认值
     statsData.value = {
       universities: '8+',

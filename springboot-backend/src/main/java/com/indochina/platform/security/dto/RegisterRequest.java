@@ -23,7 +23,8 @@ public class RegisterRequest {
      * 密码
      */
     @NotBlank(message = "密码不能为空")
-    @Pattern(regexp = "^.{6,20}$", message = "密码长度必须为6-20位")
+    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z\\d!@#$%^&*]{8,20}$", 
+             message = "密码长度必须为8-20位，且包含大小写字母和数字，可包含特殊字符!@#$%^&*")
     private String password;
 
     /**

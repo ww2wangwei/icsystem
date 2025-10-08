@@ -199,7 +199,7 @@ public class AdminProfileController {
      * @param passwordData 密码修改数据
      * @return 修改结果
      */
-    @PutMapping("/password")
+    @PostMapping("/change-password")
     @Operation(summary = "修改密码", description = "修改管理员登录密码")
     public R<String> changePassword(@Valid @RequestBody Map<String, String> passwordData) {
         try {
@@ -209,7 +209,7 @@ public class AdminProfileController {
             }
 
             String username = authentication.getName();
-            String oldPassword = passwordData.get("oldPassword");
+            String oldPassword = passwordData.get("currentPassword");
             String newPassword = passwordData.get("newPassword");
 
             if (oldPassword == null || newPassword == null) {

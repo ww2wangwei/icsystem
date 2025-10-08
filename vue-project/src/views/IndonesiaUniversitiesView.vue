@@ -7,7 +7,7 @@
           <div>
             <div class="flex items-center mb-2">
               <i class="fa fa-university text-2xl mr-3"></i>
-              <h1 class="text-2xl md:text-3xl font-bold">印尼高校 ID</h1>
+              <h1 class="text-2xl md:text-3xl font-bold">印尼高校</h1>
             </div>
             <p class="text-white/90">探索印尼优质高等教育资源</p>
           </div>
@@ -81,6 +81,18 @@
           <option value="maluku">马鲁古群岛</option>
           <option value="nusa-tenggara">努沙登加拉群岛</option>
           <option value="other">其他岛屿</option>
+        </select>
+        
+        <!-- 入盟状态筛选 -->
+        <select 
+          v-model="filters.allianceStatus"
+          @change="applyFilters"
+          class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-300" 
+          aria-label="入盟状态筛选"
+        >
+          <option value="">入盟状态</option>
+          <option value="joined">已入盟</option>
+          <option value="not_joined">未入盟</option>
         </select>
       </div>
     </section>
@@ -260,30 +272,40 @@
           </div>
           
           <div class="mb-6">
-            <img 
+            <el-image
               :src="getMainPhoto(selectedUniversity)"
-              :alt="selectedUniversity?.name" 
-              class="w-full h-72 md:h-80 object-cover rounded-xl mb-4 md:mb-6 shadow"
-            >
+              :alt="selectedUniversity?.name"
+              :preview-src-list="getPreviewSrcList(selectedUniversity)"
+              :initial-index="getCurrentPhotoIndex(selectedUniversity)"
+              :preview-teleported="true"
+              :z-index="3000"
+              fit="contain"
+              class="w-full max-h-72 md:max-h-80 h-auto object-contain rounded-xl mb-4 md:mb-6 shadow"
+              @error="handleMainPhotoError"
+            />
             <!-- 照片画廊 -->
             <div 
-              v-if="selectedUniversity?.photos && selectedUniversity.photos.length > 0"
-              class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6"
-            >
-              <button 
-                v-for="(photo, index) in selectedUniversity.photos"
-                :key="index"
-                @click="setMainPhoto(photo)"
-                class="border border-gray-200 rounded-lg overflow-hidden block"
-                title="预览图片"
+                v-if="selectedUniversity?.photos && selectedUniversity.photos.length > 0"
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mb-6"
               >
-                <img 
-                  :src="photo" 
-                  :alt="'photo-' + index" 
-                  class="w-full h-24 md:h-28 object-cover"
+                <div 
+                  v-for="(photo, index) in selectedUniversity.photos"
+                  :key="index"
+                  class="border border-gray-200 rounded-lg overflow-hidden"
+                  title="预览图片"
                 >
-              </button>
-            </div>
+                  <el-image 
+                     :src="photo"
+                     :alt="'photo-' + index"
+                     :preview-src-list="getPreviewSrcList(selectedUniversity)"
+                     :initial-index="index"
+                     :preview-teleported="true"
+                     :z-index="3000"
+                     fit="cover"
+                     class="w-full h-24 sm:h-28 md:h-32 lg:h-36 object-cover hover:opacity-90 transition"
+                   />
+                </div>
+              </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <!-- 学校简介 -->
@@ -294,12 +316,36 @@
                 <p class="text-gray-600">{{ selectedUniversity?.description || '暂无数据' }}</p>
               </div>
               
-              <!-- 基本信息 -->
+              <!-- 院系介绍 -->
               <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
+                <h4 class="text-lg font-semibold text-gray-700 mb-2 flex items-center">
+                  <i class="fa fa-building mr-2 text-blue-500"></i>院系介绍
+                </h4>
+                <p class="text-gray-600">{{ selectedUniversity?.departments || '暂无数据' }}</p>
+              </div>
+              
+              <!-- 主要专业 -->
+              <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
+                <h4 class="text-lg font-semibold text-gray-700 mb-2 flex items-center">
+                  <i class="fa fa-graduation-cap mr-2 text-blue-500"></i>主要专业
+                </h4>
+                <p class="text-gray-600">{{ selectedUniversity?.majors || '暂无数据' }}</p>
+              </div>
+              
+              <!-- 合作专业 -->
+              <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
+                <h4 class="text-lg font-semibold text-gray-700 mb-2 flex items-center">
+                  <i class="fa fa-handshake mr-2 text-blue-500"></i>合作专业
+                </h4>
+                <p class="text-gray-600">{{ selectedUniversity?.cooperationMajors || '暂无数据' }}</p>
+              </div>
+              
+              <!-- 基本信息 -->
+              <div class="bg-gray-50 rounded-lg p-5 border border-gray-200 md:col-span-2">
                 <h4 class="text-lg font-semibold text-gray-700 mb-2 flex items-center">
                   <i class="fa fa-list-ul mr-2 text-blue-500"></i>基本信息
                 </h4>
-                <ul class="text-gray-600 space-y-2">
+                <ul class="text-gray-600 space-y-2 grid grid-cols-1 md:grid-cols-2 gap-2">
                   <li class="flex items-start">
                     <i class="fa fa-font mt-1 mr-2 text-gray-400"></i> 
                     <span>英文名称: {{ selectedUniversity?.englishName || '暂无数据' }}</span>
@@ -349,14 +395,21 @@
             <h4 class="text-lg font-semibold text-gray-700 mb-2 flex items-center">
               <i class="fa fa-handshake-o mr-2 text-blue-500"></i>合作需求
             </h4>
-            <div class="text-gray-700 bg-green-50 border border-green-100 rounded-lg p-4">
+            <div class="text-gray-700 bg-green-50 border border-green-100 rounded-lg p-4 space-y-3">
               <div v-if="selectedUniversity?.cooperationNeeds">
-                <div class="font-medium">{{ getCooperationNeedsLabel(selectedUniversity.cooperationNeeds) }}</div>
-                <div v-if="selectedUniversity.cooperationNeedsDetail" class="mt-2 text-gray-600">
-                  需求详情：{{ selectedUniversity.cooperationNeedsDetail }}
-                </div>
+                <div class="font-medium text-gray-800">{{ getCooperationNeedsLabel(selectedUniversity.cooperationNeeds) }}</div>
               </div>
-              <div v-else class="text-gray-400">暂无数据</div>
+              <div v-else class="text-gray-400">暂无合作需求信息</div>
+              
+              <!-- 需求详细内容 -->
+              <div v-if="selectedUniversity?.cooperationDetails" class="border-t border-green-200 pt-3">
+                <div class="text-sm font-medium text-gray-700 mb-1">需求详细内容：</div>
+                <div class="text-gray-600">{{ selectedUniversity.cooperationDetails }}</div>
+              </div>
+              <div v-else-if="selectedUniversity?.cooperationNeeds" class="border-t border-green-200 pt-3">
+                <div class="text-sm font-medium text-gray-700 mb-1">需求详细内容：</div>
+                <div class="text-gray-400">暂无详细内容</div>
+              </div>
             </div>
           </div>
 
@@ -367,21 +420,21 @@
             </h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <h5 class="text-sm font-medium text-gray-700 mb-2">主要联系人</h5>
+                <h5 class="text-sm font-medium text-gray-700 mb-2">联系人信息</h5>
                 <div class="space-y-2">
-                  <div v-if="selectedUniversity?.contact?.name" class="flex items-center">
+                  <div v-if="selectedUniversity?.contactName" class="flex items-center">
                     <i class="fa fa-user mr-2 text-gray-400"></i>
                     <span class="font-medium cursor-pointer text-blue-500 hover:text-blue-600" @click="showQRCodeModal('联系人姓名')">***</span>
                   </div>
-                  <div v-if="selectedUniversity?.contact?.position" class="flex items-center">
+                  <div v-if="selectedUniversity?.contactPosition" class="flex items-center">
                     <i class="fa fa-briefcase mr-2 text-gray-400"></i>
-                    <span>{{ selectedUniversity.contact.position }}</span>
+                    <span>{{ selectedUniversity.contactPosition }}</span>
                   </div>
-                  <div v-if="selectedUniversity?.contact?.email" class="flex items-center">
+                  <div v-if="selectedUniversity?.contactEmail" class="flex items-center">
                     <i class="fa fa-envelope mr-2 text-gray-400"></i>
                     <span class="cursor-pointer text-blue-500 hover:text-blue-600" @click="showQRCodeModal('邮箱')">***</span>
                   </div>
-                  <div v-if="!selectedUniversity?.contact?.name && !selectedUniversity?.contact?.position && !selectedUniversity?.contact?.email" class="text-gray-400">
+                  <div v-if="!selectedUniversity?.contactName && !selectedUniversity?.contactPosition && !selectedUniversity?.contactEmail" class="text-gray-400">
                     暂无联系人信息
                   </div>
                 </div>
@@ -389,19 +442,15 @@
               <div>
                 <h5 class="text-sm font-medium text-gray-700 mb-2">联系方式</h5>
                 <div class="space-y-2">
-                  <div v-if="selectedUniversity?.contact?.phone" class="flex items-center">
+                  <div v-if="selectedUniversity?.contactPhone" class="flex items-center">
                     <i class="fa fa-phone mr-2 text-gray-400"></i>
                     <span class="cursor-pointer text-blue-500 hover:text-blue-600" @click="showQRCodeModal('电话')">***</span>
                   </div>
-                  <div v-if="selectedUniversity?.contact?.mobile" class="flex items-center">
-                    <i class="fa fa-mobile mr-2 text-gray-400"></i>
-                    <span class="cursor-pointer text-blue-500 hover:text-blue-600" @click="showQRCodeModal('手机')">***</span>
+                  <div v-if="selectedUniversity?.contactAddress" class="flex items-center">
+                    <i class="fa fa-map-marker-alt mr-2 text-gray-400"></i>
+                    <span>{{ selectedUniversity.contactAddress }}</span>
                   </div>
-                  <div v-if="selectedUniversity?.contact?.fax" class="flex items-center">
-                    <i class="fa fa-fax mr-2 text-gray-400"></i>
-                    <span>{{ selectedUniversity.contact.fax }}</span>
-                  </div>
-                  <div v-if="!selectedUniversity?.contact?.phone && !selectedUniversity?.contact?.mobile && !selectedUniversity?.contact?.fax" class="text-gray-400">
+                  <div v-if="!selectedUniversity?.contactPhone && !selectedUniversity?.contactAddress" class="text-gray-400">
                     暂无联系方式
                   </div>
                 </div>
@@ -705,23 +754,20 @@ interface University {
   address?: string
   schoolType: string
   website?: string
-  allianceStatus: 'joined' | 'not-joined'
+  allianceStatus: 'joined' | 'applying' | 'not_joined'
   cooperationNeeds: string
-  cooperationNeedsDetail?: string
+  cooperationDetails?: string
+  departments?: string
   faculties?: string
-  majors?: string[]
-  cooperationMajors?: string[]
+  majors?: string
+  cooperationMajors?: string
   photos?: string[]
   userId?: number
-  contact?: {
-    name: string
-    position: string
-    phone: string
-    email: string
-    address: string
-    mobile?: string
-    fax?: string
-  }
+  contactName?: string
+  contactPosition?: string
+  contactPhone?: string
+  contactEmail?: string
+  contactAddress?: string
   logoUrl?: string
 }
 
@@ -772,11 +818,37 @@ const schoolForm = ref({
 const filters = ref({
   schoolType: '',
   cooperationNeeds: '',
-  location: ''
+  location: '',
+  allianceStatus: ''
 })
 
 // 印尼高校数据
 const universities = ref<University[]>([])
+
+/**
+ * 规范化文件预览URL（支持http/https、blob、/api/files、相对路径）
+ * @param raw 原始路径或URL
+ * @returns 规范化后的可直接用于img的URL字符串
+ */
+const normalizeFileUrl = (raw: string): string => {
+  const path = (raw || '').trim()
+  if (!path) return ''
+  // 统一为正斜杠，兼容 Windows 路径
+  const p = path.replace(/\\/g, '/')
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('blob:') || p.startsWith('data:')) {
+    return p
+  }
+  if (p.startsWith('/api/files/')) {
+    return p
+  }
+  if (p.startsWith('/images/')) {
+    return p
+  }
+  if (p.startsWith('/')) {
+    return `/api/files${p}`
+  }
+  return `/api/files/${p}`
+}
 
 // 获取高校数据
 const fetchUniversities = async () => {
@@ -795,25 +867,65 @@ const fetchUniversities = async () => {
     if (response && response.records) {
       // 将API数据转换为组件需要的格式
       universities.value = response.records.map((item: IndonesiaSchoolData) => {
-        // Logo处理逻辑，参考中国高校实现
+        // Logo处理逻辑，参考中国高校与中资企业实现，兼容logoUrl与logo字段，并标准化为/api/files前缀
+        const rawLogo = (item.logoUrl || (item as any).logo || '').trim()
         let logoPath = ''
-        if (item.logoUrl) {
-          // 如果logoUrl存在
-          if (item.logoUrl.startsWith('http://') || item.logoUrl.startsWith('https://')) {
-            // 完整URL，直接使用
-            logoPath = item.logoUrl
+        if (rawLogo) {
+          if (rawLogo.startsWith('http://') || rawLogo.startsWith('https://') || rawLogo.startsWith('blob:')) {
+            logoPath = rawLogo
+          } else if (rawLogo.startsWith('/api/files/')) {
+            logoPath = rawLogo
+          } else if (rawLogo.startsWith('/images/')) {
+            logoPath = rawLogo
+          } else if (rawLogo.startsWith('/')) {
+            logoPath = `/api/files${rawLogo}`
           } else {
-            // 相对路径，添加/前缀
-            logoPath = item.logoUrl.startsWith('/') ? item.logoUrl : `/${item.logoUrl}`
+            logoPath = `/api/files/${rawLogo}`
           }
         } else {
-          // 如果logoUrl为空，使用默认Logo
           logoPath = '/images/universities/default-logo.svg'
         }
-        
-        // 调试日志
-        console.log(`印尼高校: ${item.name}, 原始logoUrl: ${item.logoUrl}, 处理后logoPath: ${logoPath}`)
-        
+        // 处理照片数组：从后端photos字段读取并标准化为可预览URL（兼容数组、JSON字符串、逗号分隔字符串）
+        const rawPhotosOrig = (item as any).photos
+        let rawPhotosArr: string[] = []
+        if (Array.isArray(rawPhotosOrig)) {
+          // 兼容字符串数组或对象数组（对象包含 url/fileUrl/filePath/path/src）
+          rawPhotosArr = (rawPhotosOrig as any[])
+            .map(p => {
+              if (typeof p === 'string') return p.trim()
+              if (p && typeof p === 'object') {
+                return (p.url || p.fileUrl || p.filePath || p.path || p.src || '').toString().trim()
+              }
+              return ''
+            })
+            .filter(Boolean) as string[]
+        } else if (typeof rawPhotosOrig === 'string') {
+          const s = rawPhotosOrig.trim()
+          if (s) {
+            try {
+              const parsed = JSON.parse(s)
+              if (Array.isArray(parsed)) {
+                // 兼容 JSON 字符串中的对象数组或字符串数组
+                rawPhotosArr = (parsed as any[])
+                  .map(p => {
+                    if (typeof p === 'string') return p.trim()
+                    if (p && typeof p === 'object') {
+                      return (p.url || p.fileUrl || p.filePath || p.path || p.src || '').toString().trim()
+                    }
+                    return ''
+                  })
+                  .filter(Boolean) as string[]
+              } else {
+                rawPhotosArr = s.split(',').map(x => x.trim()).filter(Boolean)
+              }
+            } catch {
+              rawPhotosArr = s.split(',').map(x => x.trim()).filter(Boolean)
+            }
+          }
+        }
+        const normalizedPhotos = rawPhotosArr
+          .filter(p => typeof p === 'string' && p.trim() !== '')
+          .map(p => normalizeFileUrl(p))
         return {
           id: Number(item.id) || 0,
           name: item.name,
@@ -823,21 +935,20 @@ const fetchUniversities = async () => {
           address: item.address || '',
           schoolType: item.schoolNature || 'national-undergraduate',
           website: item.website || '',
-          allianceStatus: item.allianceStatus === 'joined' ? 'joined' : 'not-joined',
+          allianceStatus: convertAllianceStatus(String(item.allianceStatus || '')),
           cooperationNeeds: item.cooperationNeeds || 'other',
-          cooperationNeedsDetail: item.cooperationNeedsDetail || '',
+          cooperationDetails: item.cooperationNeedsDetail || '',
+          departments: item.description || '',
           faculties: '',
-          majors: [],
-          cooperationMajors: [],
-          photos: [],
-          logoUrl: logoPath, // 使用处理后的logoPath
-          contact: {
-            name: item.contactName || '',
-            position: item.contactPosition || '',
-            phone: item.contactPhone || '',
-            email: item.contactEmail || '',
-            address: item.contactAddress || ''
-          }
+          majors: typeof (item as any).majorPrograms === 'string' ? (item as any).majorPrograms : (Array.isArray((item as any).majorPrograms) ? (((item as any).majorPrograms as any[]) || []).join(', ') : (((item as any).majors) || '')),
+          cooperationMajors: typeof (item as any).cooperationPrograms === 'string' ? (item as any).cooperationPrograms : (Array.isArray((item as any).cooperationPrograms) ? (((item as any).cooperationPrograms as any[]) || []).join(', ') : (((item as any).cooperationMajors) || '')),
+          photos: normalizedPhotos,
+          logoUrl: logoPath,
+          contactName: item.contactName || '',
+          contactPosition: item.contactPosition || '',
+          contactPhone: item.contactPhone || '',
+          contactEmail: item.contactEmail || '',
+          contactAddress: item.contactAddress || ''
         }
       })
     }
@@ -876,6 +987,14 @@ const filteredUniversities = computed(() => {
   // 地理位置过滤
   if (filters.value.location) {
     result = result.filter(uni => uni.location === filters.value.location)
+  }
+
+  // 入盟状态过滤
+  if (filters.value.allianceStatus) {
+    result = result.filter(uni => {
+      const status = typeof uni.allianceStatus === 'string' ? uni.allianceStatus : ''
+      return convertAllianceStatus(status) === filters.value.allianceStatus
+    })
   }
 
   return result
@@ -968,17 +1087,30 @@ const getUniversityInitials = (name: string) => {
   return name.split(' ').map(word => word[0]).join('').toUpperCase().slice(0, 2)
 }
 
+/**
+ * 获取详情模态框主图URL
+ * - 优先使用用户点击的mainPhoto
+ * - 其次使用后端返回的photos[0]（已规范化）
+ * - 若无照片则使用内置默认占位图
+ * @param university 选中的高校
+ * @returns 用于img标签的主图URL
+ */
 const getMainPhoto = (university: University | null) => {
   if (!university) return ''
   if (mainPhoto.value) return mainPhoto.value
   if (university.photos && university.photos.length > 0) {
     return university.photos[0]
   }
-  return `/images/universities/${university.id}-main.jpg`
+  return '/images/universities/default-logo.svg'
 }
 
 const setMainPhoto = (photo: string) => {
   mainPhoto.value = photo
+}
+
+const handleMainPhotoError = (event: Event) => {
+  const img = event.target as HTMLImageElement
+  img.src = '/images/universities/default-logo.svg'
 }
 
 const handleImageError = (event: Event) => {
@@ -1012,6 +1144,26 @@ const handleImageLoad = (event: Event) => {
       fallback.style.display = 'none'
     }
   }
+}
+
+// 预览图片列表构造：确保为el-image提供完整的图片数组
+function getPreviewSrcList(university: University | null): string[] {
+  // 功能：返回当前高校的照片URL列表，用于图片预览
+  // 参数：university 高校对象，可能为null
+  // 返回值：string[] 图片URL列表
+  if (!university || !Array.isArray(university.photos)) return []
+  return university.photos
+}
+
+// 计算当前主图在预览列表中的索引
+function getCurrentPhotoIndex(university: University | null): number {
+  // 功能：返回主图在预览列表中的起始索引，若不存在则返回0
+  // 参数：university 高校对象，可能为null
+  // 返回值：number 起始索引
+  if (!university || !Array.isArray(university.photos) || university.photos.length === 0) return 0
+  const current = getMainPhoto(university)
+  const idx = university.photos.indexOf(current)
+  return idx >= 0 ? idx : 0
 }
 
 // 标签映射函数
@@ -1063,12 +1215,40 @@ const getLocationLabel = (location: string) => {
   return labels[location] || location
 }
 
-const getAllianceStatusLabel = (status: string) => {
-  const labels: Record<string, string> = {
-    'not_joined': '未入盟',
-    'joined': '已入盟'
+/**
+ * 将后端入盟状态统一转换为前端规范枚举
+ * @param raw 后端原始状态（可能为 joined/not-joined/not_joined/PENDING/APPROVED/REJECTED 等）
+ * @returns 前端统一枚举：joined | applying | not_joined
+ */
+const convertAllianceStatus = (raw: string): 'joined' | 'applying' | 'not_joined' => {
+  const s = (raw || '').toUpperCase().replace(/-/g, '_')
+  switch (s) {
+    case 'JOINED':
+    case 'APPROVED':
+      return 'joined'
+    case 'APPLYING':
+    case 'PENDING':
+      return 'applying'
+    case 'NOT_JOINED':
+    case 'REJECTED':
+    default:
+      return 'not_joined'
   }
-  return labels[status] || status
+}
+
+/**
+ * 入盟状态中文标签映射
+ * @param status 前端枚举：joined | applying | not_joined
+ * @returns 中文标签：已入盟/申请中/未入盟
+ */
+const getAllianceStatusLabel = (status: string): string => {
+  const key = (status || '').toLowerCase().replace('-', '_')
+  const map: Record<string, string> = {
+    joined: '已入盟',
+    applying: '申请中',
+    not_joined: '未入盟'
+  }
+  return map[key] || status
 }
 
 // 权限检查方法
@@ -1116,14 +1296,14 @@ const editSchool = (university: University) => {
     address: university.address || '',
     schoolNature: university.schoolType || '',
     website: university.website || '',
-    allianceStatus: university.allianceStatus === 'joined' ? 'joined' : 'not_joined',
+    allianceStatus: university.allianceStatus === 'joined' ? 'joined' : 'not-joined',
     cooperationNeeds: university.cooperationNeeds || '',
-    cooperationNeedsDetail: university.cooperationNeedsDetail || '',
-    contactName: university.contact?.name || '',
-    contactPosition: university.contact?.position || '',
-    contactPhone: university.contact?.phone || '',
-    contactEmail: university.contact?.email || '',
-    contactAddress: university.contact?.address || ''
+    cooperationNeedsDetail: university.cooperationDetails || '',
+    contactName: university.contactName || '',
+    contactPosition: university.contactPosition || '',
+    contactPhone: university.contactPhone || '',
+    contactEmail: university.contactEmail || '',
+    contactAddress: university.contactAddress || ''
   }
   showEditModal.value = true
 }

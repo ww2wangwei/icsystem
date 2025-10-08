@@ -18,12 +18,13 @@ public interface NewsService extends BaseService<News> {
      * @param title 标题关键字
      * @param category 分类
      * @param status 状态
+     * @param timeRange 时间范围
      * @param ownerOnly 是否只查询自己创建的
      * @param currentUserId 当前用户ID
      * @return 分页结果
      */
     IPage<News> getNewsPage(Long current, Long size, String title, String category, 
-                           Integer status, Boolean ownerOnly, Long currentUserId);
+                           Integer status, String timeRange, Boolean ownerOnly, Long currentUserId);
 
     /**
      * 根据ID获取新闻详情（包含权限检查）

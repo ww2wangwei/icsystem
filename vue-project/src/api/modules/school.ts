@@ -64,10 +64,15 @@ export interface IndonesiaSchoolData {
   englishName?: string;
   description?: string;
   logoUrl?: string;
+  /** 学校照片URL数组 */
+  photos?: string[];
   website?: string;
   schoolNature?: string;
   cooperationNeeds?: string;
   cooperationNeedsDetail?: string;
+  departmentIntroduction?: string;
+  majorPrograms?: string;
+  cooperationPrograms?: string;
   cooperationProjects?: string;
   jointTrainingNeeds?: string;
   cooperation_projects?: string;
@@ -276,6 +281,10 @@ export const indonesiaSchoolApi = {
    * @returns 创建结果
    */
   createSchool(data: IndonesiaSchoolData): Promise<any> {
+    // 若 photos 是数组，统一序列化为 JSON 字符串以兼容后端 String 类型
+    if (data && Array.isArray((data as any).photos)) {
+      (data as any).photos = JSON.stringify((data as any).photos)
+    }
     return request.post('/schools/indonesia', data);
   },
 
@@ -286,6 +295,10 @@ export const indonesiaSchoolApi = {
    * @returns 更新结果
    */
   updateSchool(id: number, data: IndonesiaSchoolData): Promise<any> {
+    // 若 photos 是数组，统一序列化为 JSON 字符串以兼容后端 String 类型
+    if (data && Array.isArray((data as any).photos)) {
+      (data as any).photos = JSON.stringify((data as any).photos)
+    }
     return request.put(`/schools/indonesia/${id}`, data);
   },
 

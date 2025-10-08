@@ -354,7 +354,7 @@ const submitForm = async () => {
       confirmPassword: passwordForm.confirmPassword
     })
 
-    if (response.success) {
+    if (response.code === 200) {
       ElMessage.success('密码修改成功，请重新登录')
       
       // 清空表单

@@ -24,6 +24,7 @@ public interface NewsMapper extends BaseMapper<News> {
      * @param title 标题关键字
      * @param category 分类
      * @param status 状态
+     * @param timeRange 时间范围
      * @param ownerOnly 是否只查询自己创建的
      * @param currentUserId 当前用户ID
      * @return 分页结果
@@ -39,6 +40,15 @@ public interface NewsMapper extends BaseMapper<News> {
             "<if test='status != null'>" +
             " AND status = #{status}" +
             "</if>" +
+            "<if test='timeRange != null and timeRange != &quot;&quot;'>" +
+            " AND (" +
+            "   (#{timeRange} = 'today' AND DATE(create_time) = CURDATE()) OR" +
+            "   (#{timeRange} = 'week' AND create_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)) OR" +
+            "   (#{timeRange} = 'month' AND create_time >= DATE_SUB(NOW(), INTERVAL 1 MONTH)) OR" +
+            "   (#{timeRange} = 'quarter' AND create_time >= DATE_SUB(NOW(), INTERVAL 3 MONTH)) OR" +
+            "   (#{timeRange} = 'year' AND create_time >= DATE_SUB(NOW(), INTERVAL 1 YEAR))" +
+            " )" +
+            "</if>" +
             "<if test='ownerOnly == true'>" +
             " AND create_by = #{currentUserId}" +
             "</if>" +
@@ -48,6 +58,7 @@ public interface NewsMapper extends BaseMapper<News> {
                               @Param("title") String title,
                               @Param("category") String category,
                               @Param("status") Integer status,
+                              @Param("timeRange") String timeRange,
                               @Param("ownerOnly") Boolean ownerOnly,
                               @Param("currentUserId") Long currentUserId);
 
